@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, TrendingUp } from "lucide-react";
+import { useEffect, type CSSProperties } from "react";
+import { ArrowRight } from "lucide-react";
 import logo from "@/assets/mba-logo.png";
 import sky from "@/assets/welcome-sky.jpg";
 import plane from "@/assets/welcome-plane.png";
@@ -22,24 +22,6 @@ export const Route = createFileRoute("/")({
 });
 
 const d = (s: number): CSSProperties => ({ animationDelay: `${s}s` });
-
-function Splash({ onDone }: { onDone: () => void }) {
-  const { t } = useT();
-  const done = useRef(onDone);
-  done.current = onDone;
-  useEffect(() => { const t = setTimeout(() => done.current(), 3400); return () => clearTimeout(t); }, []);
-  return (
-    <div className="fixed inset-0 overflow-hidden bg-sky flex items-center justify-center">
-      {Array.from({ length: 14 }).map((_, i) => (
-        <span key={i} className="absolute top-0 animate-coin flex h-7 w-7 items-center justify-center rounded-full bg-gold text-xs font-bold text-accent"
-          style={{ left: `${(i * 7.3) % 100}%`, animationDelay: `${(i % 5) * 0.35}s` }}>₹</span>
-      ))}
-      <TrendingUp className="absolute animate-arrow h-40 w-40 text-accent" strokeWidth={2.5} />
-      <img src={logo} alt="MBA" width={1024} height={1024} className="relative h-48 w-48 animate-logo" />
-      <button onClick={onDone} className="absolute bottom-8 right-6 text-sm text-muted-foreground underline">{t("skip")}</button>
-    </div>
-  );
-}
 
 function Coin({ size, className, delay }: { size: number; className: string; delay: number }) {
   return (
@@ -76,14 +58,18 @@ function GrowthChart() {
 }
 
 function Index() {
-  const [splash, setSplash] = useState(true);
   const { t, lang, setLang } = useT();
   const nav = useNavigate();
+  // Pehle se login user ko Welcome/Start screen pe mat roko: seedha Home (app har baar kholne par).
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) nav({ to: "/home", replace: true });
+    });
+  }, [nav]);
   const go = async () => {
     const { data } = await supabase.auth.getSession();
     nav({ to: data.session ? "/home" : "/auth" });
   };
-  if (splash) return <Splash onDone={() => setSplash(false)} />;
   return (
     <main className="relative min-h-[100dvh] overflow-hidden bg-sky">
       <img src={sky} alt="" width={768} height={1152} className="absolute inset-0 h-full w-full object-cover animate-drift" />
