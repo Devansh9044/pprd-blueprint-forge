@@ -29,7 +29,7 @@ function AdminPage() {
     <AppShell title="Admin">
       <div className="mb-4 grid grid-cols-5 rounded-2xl bg-card p-1 text-[11px] shadow-card">
         {(["products", "config", "users", "tx", "recharge"] as const).map((k) => (
-          <button key={k} onClick={() => setTab(k)} className={`rounded-xl py-2 font-bold capitalize ${tab === k ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{k === "tx" ? "Payments" : k}</button>
+          <button key={k} onClick={() => setTab(k)} className={`rounded-xl py-2 font-bold capitalize ${tab === k ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{k === "tx" ? "Payments" : k === "recharge" ? "Goals done" : k}</button>
         ))}
       </div>
       {tab === "products" && <Products />}
@@ -51,12 +51,11 @@ function Products() {
     if (!file.type.startsWith("image/")) { toast.error("Choose a photo file"); return; }
     if (file.size > 5 * 1024 * 1024) { toast.error("Photo must be under 5 MB"); return; }
     setUploading(id);
-    try {
-      const path = `${id}/${Date.now()}.${(file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "")}`;
-      const { error } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
-      if (error) { toast.error(error.message); return; }
-      await upd(id, { image_url: STORAGE_PREFIX + path });
-    } catch (e) { toast.error((e as Error).message); } finally { setUploading(null); }
+    const path = `${id}/${Date.now()}.${(file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "")}`;
+    const { error } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
+    setUploading(null);
+    if (error) { toast.error(error.message); return; }
+    await upd(id, { image_url: STORAGE_PREFIX + path });
   };
   const upd = async (id: string, patch: Record<string, unknown>) => {
     const { error } = await supabase.from("products").update(patch as never).eq("id", id);
@@ -112,13 +111,12 @@ function Config() {
   };
   if (!data) return null;
   // Min/max galat (abc, 0, min>max) ho to customer ki limit toot jaati hai, isliye save se pehle check.
-  const saveLimit = (key: "custom_min" | "custom_max", el: HTMLInputElement) => {
-    const v = el.value.trim();
-    const old = data[key] ?? "";
-    if (v === old) return;
-    if (!/^\d+(\.\d{1,2})?$/.test(v) || Number(v) <= 0) { toast.error("Enter a valid amount like 10"); el.value = old; return; }
+  const saveLimit = (key: "custom_min" | "custom_max", raw: string) => {
+    const v = raw.trim();
+    if (v === (data[key] ?? "")) return;
+    if (!/^\d+(\.\d{1,2})?$/.test(v) || Number(v) <= 0) { toast.error("Enter a valid amount like 10"); return; }
     const other = Number(data[key === "custom_min" ? "custom_max" : "custom_min"]);
-    if (Number.isFinite(other) && (key === "custom_min" ? Number(v) > other : Number(v) < other)) { toast.error("Minimum cannot be more than maximum"); el.value = old; return; }
+    if (Number.isFinite(other) && (key === "custom_min" ? Number(v) > other : Number(v) < other)) { toast.error("Minimum cannot be more than maximum"); return; }
     save(key, v);
   };
   // UPI ID khali/galat save hua to DB ka real_upi_enabled() false ho jata hai aur Demo mode chalu ho jata hai
@@ -146,16 +144,15 @@ function Config() {
           {FEE_FIELDS.map(([key, label]) => (
             <label key={key} className="block text-xs">{label} ₹<Input inputMode="decimal" defaultValue={data[key] ?? String(DEFAULT_FEES[key])} onBlur={(e) => {
               const v = e.target.value.trim();
-              const old = data[key] ?? String(DEFAULT_FEES[key]);
-              if (!/^\d{1,2}(\.\d{1,2})?$/.test(v)) { toast.error("Enter an amount like 0.90"); e.target.value = old; return; }
+              if (!/^\d{1,2}(\.\d{1,2})?$/.test(v)) { toast.error("Enter an amount like 0.90"); return; }
               if (v !== (data[key] ?? "")) save(key, v);
             }} /></label>
           ))}
         </div>
       </div>
-      <label className="block">Custom saving minimum ₹<Input defaultValue={data["custom_min"]} onBlur={(e) => saveLimit("custom_min", e.target)} /></label>
-      <label className="block">Custom saving maximum ₹<Input defaultValue={data["custom_max"]} onBlur={(e) => saveLimit("custom_max", e.target)} /></label>
-      <p className="rounded-xl bg-primary-soft p-2 text-xs">{UPI_RE.test(data["upi_id"] ?? "") && data["upi_id"] !== "mba.demo@upi" ? "Real payments are ON. Members pay to the UPI ID below and enter their UPI reference; approve each one in Payments after you see the money in your account." : "Demo mode. Enter your real UPI ID below to start taking real money."}</p>
+      <label className="block">Custom saving minimum ₹<Input defaultValue={data["custom_min"]} onBlur={(e) => saveLimit("custom_min", e.target.value)} /></label>
+      <label className="block">Custom saving maximum ₹<Input defaultValue={data["custom_max"]} onBlur={(e) => saveLimit("custom_max", e.target.value)} /></label>
+      <p className="rounded-xl bg-primary-soft p-2 text-xs">{/^[\w.-]{2,255}@[a-zA-Z][\w.-]{1,64}$/.test(data["upi_id"] ?? "") && data["upi_id"] !== "mba.demo@upi" ? "Real payments are ON. Members pay to the UPI ID below and enter their UPI reference; approve each one in Payments after you see the money in your account." : "Demo mode. Enter your real UPI ID below to start taking real money."}</p>
       <label className="block">Receiving UPI ID (money comes here)<Input placeholder="yourname@ybl" defaultValue={data["upi_id"]} onBlur={(e) => saveUpi(e.target)} /></label>
       <label className="block">Name shown in UPI apps<Input placeholder="MBA Savings" defaultValue={data["upi_name"]} onBlur={(e) => e.target.value !== (data["upi_name"] ?? "") && save("upi_name", e.target.value.trim())} /></label>
       <label className="block">Product prices last checked on<Input type="date" defaultValue={data["prices_checked_on"]} onBlur={(e) => e.target.value && e.target.value !== (data["prices_checked_on"] ?? "") && save("prices_checked_on", e.target.value)} /></label>
@@ -177,7 +174,7 @@ function Tx() {
   const { data } = useQuery({
     queryKey: ["admin-tx", filter],
     queryFn: async () => {
-      let q = supabase.from("transactions").select("*, saving_goals(goal_name)").order("created_at", { ascending: false }).limit(200);
+      let q = supabase.from("transactions").select("*, saving_goals(goal_name)").order("created_at", { ascending: filter === "submitted" }).limit(200);
       if (filter === "submitted") q = q.eq("payment_status", "submitted");
       const tx = (await q).data ?? [];
       const ids = [...new Set(tx.map((x) => x.user_id))];
@@ -190,10 +187,9 @@ function Tx() {
     // Approve/Reject dono wapas nahi hote (rejected UTR member dobara use nahi kar sakta), isliye pehle puchho.
     if (!window.confirm(approve ? "Approve this payment? Do this only after the money is in your account. It cannot be undone." : "Reject this payment? The member cannot use this UTR again. It cannot be undone.")) return;
     setBusy(id);
-    try {
-      const { error } = await supabase.rpc("admin_review_payment", { _tx_id: id, _approve: approve });
-      if (error) toast.error(error.message); else { toast.success(approve ? "Approved — added to the goal" : "Rejected"); qc.invalidateQueries(); }
-    } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }
+    const { error } = await supabase.rpc("admin_review_payment", { _tx_id: id, _approve: approve });
+    setBusy(null);
+    if (error) toast.error(error.message); else { toast.success(approve ? "Approved — added to the goal" : "Rejected"); qc.invalidateQueries(); }
   };
   const list = data ?? [];
   const { data: profit } = useQuery({ queryKey: ["admin-profit"], queryFn: async () => {
@@ -217,7 +213,7 @@ function Tx() {
           <button key={k} onClick={() => setFilter(k)} className={`rounded-xl py-2 ${filter === k ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}>{l}</button>
         ))}
       </div>
-      {filter === "submitted" && <p className="text-xs text-muted-foreground">Open your bank or UPI app, find a payment with the same UTR and amount, then approve it. Reject it if you can't find it.</p>}
+      {filter === "submitted" && <p className="text-xs text-muted-foreground">Open your bank or UPI app, find a payment with the same UTR and amount, then approve it. Reject it if you can't find it. The oldest payment is on top: approve from the top down so members' streaks stay correct.</p>}
       {list.map((x) => (
         <div key={x.id} className="space-y-2 rounded-xl bg-card p-3 text-sm shadow-card">
           <div className="flex justify-between gap-2">
@@ -246,21 +242,20 @@ function Recharges() {
   const { data } = useQuery({
     queryKey: ["admin-recharges", show],
     queryFn: async () => {
-      let q = supabase.from("saving_goals").select("*").eq("module", "recharge").eq("status", "completed").order("created_at", { ascending: true }).limit(200);
+      let q = supabase.from("saving_goals").select("*").eq("status", "completed").order("created_at", { ascending: true }).limit(200);
       q = show === "todo" ? q.is("fulfilled_at", null) : q.not("fulfilled_at", "is", null);
       const goals = (await q).data ?? [];
       const ids = [...new Set(goals.map((g) => g.user_id))];
-      const { data: people } = ids.length ? await supabase.from("profiles").select("id, full_name").in("id", ids) : { data: [] };
+      const { data: people } = ids.length ? await supabase.from("profiles").select("id, full_name, mobile_number").in("id", ids) : { data: [] };
       const byId = new Map((people ?? []).map((p) => [p.id, p]));
       return goals.map((g) => ({ ...g, person: byId.get(g.user_id), m: (g.meta ?? {}) as Record<string, string> }));
     },
   });
   const done = async (id: string) => {
     setBusy(id);
-    try {
-      const { error } = await supabase.rpc("admin_mark_fulfilled", { _goal_id: id, _ref: refs[id] ?? "" });
-      if (error) toast.error(error.message); else { toast.success("Marked as recharged"); qc.invalidateQueries(); }
-    } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }
+    const { error } = await supabase.rpc("admin_mark_fulfilled", { _goal_id: id, _ref: refs[id] ?? "" });
+    setBusy(null);
+    if (error) toast.error(error.message); else { toast.success("Marked as done"); qc.invalidateQueries(); }
   };
   const list = data ?? [];
   const { data: profit } = useQuery({ queryKey: ["admin-profit"], queryFn: async () => {
@@ -280,11 +275,11 @@ function Recharges() {
         </div>
       )}
       <div className="grid grid-cols-2 rounded-2xl bg-card p-1 text-xs font-bold shadow-card">
-        {([["todo", "To recharge"], ["done", "Done"]] as const).map(([k, l]) => (
+        {([["todo", "To do"], ["done", "Done"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setShow(k)} className={`rounded-xl py-2 ${show === k ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}>{l}</button>
         ))}
       </div>
-      {show === "todo" && <p className="text-xs text-muted-foreground">These members have saved the full plan amount. Recharge the number from your own Jio / Airtel / Vi / BSNL or UPI app, then type the recharge reference number and tap Done.</p>}
+      {show === "todo" && <p className="text-xs text-muted-foreground">These members have saved the full goal amount. Recharge goals: recharge the number from your own Jio / Airtel / Vi / BSNL or UPI app. Other goals (phone, laptop, bike, college, custom): call the member to complete the purchase or refund. Then type a reference number (recharge ref, order no. or refund ref) and tap Done.</p>}
       {list.map((g) => (
         <div key={g.id} className="space-y-2 rounded-xl bg-card p-3 text-sm shadow-card">
           <div className="flex justify-between gap-2">
@@ -292,20 +287,20 @@ function Recharges() {
             <span className="text-right"><b>{inr(Number(g.saved_amount))}</b><br /><span className="text-xs text-muted-foreground">saved</span></span>
           </div>
           <div className="flex items-center justify-between rounded-lg bg-primary-soft px-3 py-2">
-            <span><span className="text-xs text-muted-foreground">{g.m["operator"] ?? "SIM"} number</span><br /><b className="font-mono text-base">{g.m["mobile_number"] ?? "—"}</b></span>
-            {g.m["mobile_number"] && <Button size="sm" variant="outline" onClick={() => { navigator.clipboard?.writeText(g.m["mobile_number"]!); toast.success("Number copied"); }}>Copy</Button>}
+            <span><span className="text-xs text-muted-foreground">{g.m["operator"] ? `${g.m["operator"]} number` : "Member mobile"}</span><br /><b className="font-mono text-base">{g.m["mobile_number"] ?? g.person?.mobile_number ?? "—"}</b></span>
+            {(g.m["mobile_number"] ?? g.person?.mobile_number) && <Button size="sm" variant="outline" onClick={() => { navigator.clipboard?.writeText((g.m["mobile_number"] ?? g.person?.mobile_number)!); toast.success("Number copied"); }}>Copy</Button>}
           </div>
           {show === "todo" ? (
             <div className="flex gap-2">
-              <Input placeholder="Recharge reference no." value={refs[g.id] ?? ""} onChange={(e) => setRefs((r) => ({ ...r, [g.id]: e.target.value }))} />
+              <Input placeholder="Reference no. (recharge / order / refund)" value={refs[g.id] ?? ""} onChange={(e) => setRefs((r) => ({ ...r, [g.id]: e.target.value }))} />
               <Button size="sm" className="shrink-0" disabled={busy === g.id || (refs[g.id] ?? "").trim().length < 4} onClick={() => done(g.id)}>Done</Button>
             </div>
           ) : (
-            <p className="text-xs">Recharged {g.fulfilled_at ? new Date(g.fulfilled_at).toLocaleString("en-IN") : ""} · Ref <b className="font-mono">{g.fulfilled_ref}</b></p>
+            <p className="text-xs">Done {g.fulfilled_at ? new Date(g.fulfilled_at).toLocaleString("en-IN") : ""} · Ref <b className="font-mono">{g.fulfilled_ref}</b></p>
           )}
         </div>
       ))}
-      {!list.length && <p className="py-10 text-center text-muted-foreground">{show === "todo" ? "No recharges waiting." : "No recharges done yet."}</p>}
+      {!list.length && <p className="py-10 text-center text-muted-foreground">{show === "todo" ? "Nothing waiting." : "Nothing done yet."}</p>}
     </div>
   );
-}
+                                                                }
