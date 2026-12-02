@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -20,6 +20,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -49,6 +50,7 @@ export type Database = {
           sort: number
           variant: string | null
         }
+        ComputedFields: never
         Insert: {
           brand: string
           created_at?: string
@@ -91,6 +93,7 @@ export type Database = {
           language: string
           mobile_number: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string | null
@@ -118,6 +121,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expiry_date?: string | null
@@ -152,7 +156,7 @@ export type Database = {
           goal_amount: number
           goal_name: string
           id: string
-          meta: Json
+          meta: NonNullable<Json>
           module: string
           product_id: string | null
           saved_amount: number
@@ -160,6 +164,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           daily_saving: number
@@ -171,7 +176,7 @@ export type Database = {
           goal_amount: number
           goal_name: string
           id?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           module: string
           product_id?: string | null
           saved_amount?: number
@@ -190,7 +195,7 @@ export type Database = {
           goal_amount?: number
           goal_name?: string
           id?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           module?: string
           product_id?: string | null
           saved_amount?: number
@@ -207,6 +212,7 @@ export type Database = {
           last_date: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           best?: number
           current?: number
@@ -240,6 +246,7 @@ export type Database = {
           utr: string | null
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -292,6 +299,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -314,7 +322,7 @@ export type Database = {
         Args: { _goal_id: string; _ref: string }
         Returns: undefined
       }
-      admin_profit_summary: { Args: never; Returns: Json }
+      admin_profit_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_review_payment: {
         Args: { _approve: boolean; _tx_id: string }
         Returns: Json
@@ -327,7 +335,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      real_upi_enabled: { Args: never; Returns: boolean }
+      real_upi_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
       submit_payment_utr: {
         Args: { _order_id: string; _utr: string }
         Returns: Json
