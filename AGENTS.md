@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,6 +28,7 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 - Saving math lives in src/lib/savings.ts and is re-run server-side in src/lib/goals.functions.ts; goals are credited only by the internal `_credit_transaction` DB function (idempotent per order), reached through `confirm_demo_payment` (demo mode only) or `admin_review_payment` (admin approves a member-submitted UTR) — never trust client amounts.
@@ -37,3 +39,5 @@ use the editor.
 - Members may only update `status` (active/paused) on their own saving_goals (column grant + policy), so saved_amount/completion can only change through security-definer DB functions.
 - app_config is readable by members only for an explicit whitelist of display keys (RLS policy "read member cfg"); payee/secret config (upi_id, upi_name) is read server-side with supabaseAdmin — add new member-visible keys to that policy.
 - product-images storage reads are limited to admins or objects referenced by an enabled product's `storage:<path>` image_url, so unlinked uploads stay private.
+
+- Recharge benefit labels must come from catalog data, and fee breakdowns must reuse savings helpers; reference screenshots are not a source of plan entitlements or pricing.
