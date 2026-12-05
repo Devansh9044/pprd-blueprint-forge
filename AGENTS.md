@@ -31,13 +31,15 @@ use the editor.
 
 <!-- LOVABLE:END -->
 
-- Saving math lives in src/lib/savings.ts and is re-run server-side in src/lib/goals.functions.ts; goals are credited only by the internal `_credit_transaction` DB function (idempotent per order), reached through `confirm_demo_payment` (demo mode only) or `admin_review_payment` (admin approves a member-submitted UTR) — never trust client amounts.
-- Real vs demo payments is decided by `real_upi_enabled()` (a valid app_config upi_id); the demo confirm is refused whenever it is true, because UPI intent links give no automatic payment proof.
-- Product photos: image_url is either a plain link (CDN pointers in src/assets/products-cdn) or `storage:<path>` in the private product-images bucket, resolved to signed URLs by withImageSrc in data.ts, since public buckets are blocked.
+- Saving math is re-run server-side; only admin-reviewed payments reach the internal idempotent credit function, because client confirmation is not payment proof.
+- Payment orders require a valid non-demo receiving address through payment-settings.ts; simulated credits are disabled even if configuration is missing, because production savings must represent received money.
+- Product photos use CDN links or private storage paths; product-images.functions.ts authenticates each read and checks current catalog visibility before returning image data, because reusable signed links bypass later visibility changes.
 - UPI payee (upi_id/upi_name) is read from app_config inside createDemoOrder, which returns one UPI query string; PayDialog only prefixes app-specific schemes (PhonePe, GPay, Paytm…) so amounts never come from the client.
 - Recharge goals save exactly the plan price with daily = rechargeDaily (rounded up); completed recharge goals are fulfilled manually by an admin via `admin_mark_fulfilled` (stores fulfilled_at/ref), because there is no recharge-provider API yet.
 - Members may only update `status` (active/paused) on their own saving_goals (column grant + policy), so saved_amount/completion can only change through security-definer DB functions.
 - app_config is readable by members only for an explicit whitelist of display keys (RLS policy "read member cfg"); payee/secret config (upi_id, upi_name) is read server-side with supabaseAdmin — add new member-visible keys to that policy.
-- product-images storage reads are limited to admins or objects referenced by an enabled product's `storage:<path>` image_url, so unlinked uploads stay private.
+- Direct product-images storage access is admin-only; members read enabled catalog images through the authenticated image function, so they cannot download arbitrary objects or mint reusable links.
+- New accounts receive only the member role; admin assignment requires a trusted database administrator, because signup order must never confer privilege.
+- Payment-reference submissions require a non-null authenticated owner and member-only execution grants, because SQL null comparisons do not reject anonymous callers.
 
 - Recharge benefit labels must come from catalog data, and fee breakdowns must reuse savings helpers; reference screenshots are not a source of plan entitlements or pricing.

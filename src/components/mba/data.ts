@@ -1,5 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { readProductImages } from "@/lib/product-images.functions";
+import { STORAGE_PREFIX } from "@/lib/product-images";
 
 export const productsQuery = (module: string) => queryOptions({
   queryKey: ["products", module],
@@ -10,13 +12,13 @@ export const productsQuery = (module: string) => queryOptions({
 });
 
 /** Photos uploaded in Admin are stored as "storage:<path>" in the private product-images folder; others are plain links. */
-export const STORAGE_PREFIX = "storage:";
+export { STORAGE_PREFIX };
 export async function withImageSrc<T extends { image_url: string | null }>(rows: T[]): Promise<(T & { image_src: string | null })[]> {
   const paths = rows.map((r) => r.image_url).filter((u): u is string => !!u?.startsWith(STORAGE_PREFIX)).map((u) => u.slice(STORAGE_PREFIX.length));
   const signed = new Map<string, string>();
   if (paths.length) {
-    const { data } = await supabase.storage.from("product-images").createSignedUrls(paths, 60 * 60 * 24 * 7);
-    data?.forEach((d) => d.path && d.signedUrl && signed.set(d.path, d.signedUrl));
+    const data = await readProductImages({ data: { paths: [...new Set(paths)] } });
+    data.forEach((d) => d.src && signed.set(d.path, d.src));
   }
   return rows.map((r) => ({ ...r, image_src: r.image_url?.startsWith(STORAGE_PREFIX) ? signed.get(r.image_url.slice(STORAGE_PREFIX.length)) ?? null : r.image_url }));
 }

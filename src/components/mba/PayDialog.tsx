@@ -11,7 +11,7 @@ import { createDemoOrder } from "@/lib/goals.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { inr } from "@/lib/savings";
 
-type Order = { orderId: string; amount: number; fee: number; saving: number; upi: string; query: string; payeeId: string; payeeName: string; demo: boolean; qr: string };
+type Order = { orderId: string; amount: number; fee: number; saving: number; upi: string; query: string; payeeId: string; payeeName: string; qr: string };
 
 /** UPI apps, each opened with its own deep link carrying the same order details. */
 export const UPI_APPS = [
@@ -43,17 +43,6 @@ export function PayDialog({ goalId, open, onOpenChange }: { goalId: string | nul
     return () => { cancelled = true; };
   }, [open, goalId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const confirm = async () => {
-    if (!order || sending) return;
-    setSending(true);
-    try {
-      const { error } = await supabase.rpc("confirm_demo_payment", { _order_id: order.orderId });
-      if (error) { toast.error(error.message); return; }
-      setStatus("verified");
-      toast.success(`${inr(order.saving)} saved!`);
-      qc.invalidateQueries();
-    } catch (e) { toast.error((e as Error).message); } finally { setSending(false); }
-  };
   const submitUtr = async () => {
     if (!order || sending) return;
     const clean = utr.replace(/\s/g, "");
@@ -160,12 +149,7 @@ export function PayDialog({ goalId, open, onOpenChange }: { goalId: string | nul
             )}
 
             <p className="text-center text-[11px] text-muted-foreground">Order {order.orderId}</p>
-            {order.demo ? (
-              <>
-                <p className="rounded-xl bg-muted p-2 text-center text-[11px] text-muted-foreground">Demo mode — no receiving UPI ID is set yet, so no real money moves.</p>
-                <Button className="h-12 w-full bg-success text-primary-foreground hover:bg-success/90" disabled={sending} onClick={confirm}>Simulate payment confirmed</Button>
-              </>
-            ) : (
+            {(
               <div className="space-y-2 rounded-2xl border bg-card p-3">
                 <label htmlFor="utr" className="block text-sm font-bold">Paid? Enter the UPI reference number</label>
                 <p className="text-[11px] text-muted-foreground">Find the 12-digit UTR / UPI Ref No. on the success screen of your UPI app.</p>

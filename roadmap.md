@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Fix only the seven selected security findings: signup privileges, payment-reference ownership, simulated credits and private photo access
+
 - [x] Real market prices for phones, iPhones, laptops, bikes (one-time, 17 Nov 2026)
 - [x] Current recharge plans for Jio, Airtel, Vi, BSNL
 - [x] Recharge system: SIM company → validity → plan; admin "To recharge" list with reference number

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { FEE_KEYS, moduleFee, paymentFor, productDaily, round2, validateCustomAmount } from "./savings";
+import { receivingUpiId } from "./payment-settings";
 
 // App ka din IST (UTC+5:30) me chalta hai (streak bhi IST me hai), isliye goal ki dates bhi IST se.
 const istDate = (addDays = 0) => new Date(Date.now() + 19800000 + addDays * 86400000).toISOString().slice(0, 10);
@@ -36,8 +37,9 @@ export const createGoal = createServerFn({ method: "POST" })
       if (error || !p) throw new Error("Product not available");
       const meta: Record<string, string> = {};
       if (p.module === "recharge") {
-        if (!/^[6-9]\d{9}$/.test(data.mobileNumber ?? "")) throw new Error("Enter a valid 10-digit mobile number");
-        meta["mobile_number"] = data.mobileNumber!;
+        const mobileNumber = data.mobileNumber;
+        if (!mobileNumber || !/^[6-9]\d{9}$/.test(mobileNumber)) throw new Error("Enter a valid 10-digit mobile number");
+        meta["mobile_number"] = mobileNumber;
         meta["operator"] = p.brand;
         meta["plan"] = `${p.variant ?? ""} · ${p.name} · ${p.duration_days} days`;
       }
@@ -111,6 +113,11 @@ export const createDemoOrder = createServerFn({ method: "POST" })
     if (!g) throw new Error("Goal not found");
     if (g.status !== "active") throw new Error("This goal is not active");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Fail closed before creating any order when no real receiving account exists.
+    const { data: cfg, error: configError } = await supabaseAdmin.from("app_config").select("key,value").in("key", ["upi_id", "upi_name"]);
+    if (configError) throw new Error("Payments are temporarily unavailable");
+    const payeeId = receivingUpiId(cfg?.find((c) => c.key === "upi_id")?.value);
+    const payeeName = (cfg?.find((c) => c.key === "upi_name")?.value?.trim() || "MBA Savings").slice(0, 50);
     // Jo payment "submitted" hai (admin approval baaki) wo bhi goal ka hissa banne wali hai; usse hatakar hi remaining nikalo,
     // warna approval se pehle dobara pay karne par goal target se upar chala jata hai.
     const { data: waitingTx } = await supabaseAdmin.from("transactions").select("amount, fee")
@@ -129,13 +136,8 @@ export const createDemoOrder = createServerFn({ method: "POST" })
       const { error } = await supabaseAdmin.from("transactions").insert({ user_id: userId, goal_id: g.id, provider_order_id: orderId, amount, fee });
       if (error) throw new Error("Could not create order");
     }
-    // Payee details are admin/server-only config, so read them with the server client.
-    const { data: cfg } = await supabaseAdmin.from("app_config").select("key,value").in("key", ["upi_id", "upi_name"]);
-    const cfgId = cfg?.find((c) => c.key === "upi_id")?.value?.trim() ?? "";
-    const payeeId = /^[A-Za-z0-9_.-]{2,255}@[a-zA-Z][A-Za-z0-9_.-]{1,64}$/.test(cfgId) ? cfgId : "mba.demo@upi";
-    const payeeName = (cfg?.find((c) => c.key === "upi_name")?.value?.trim() || "MBA Savings").slice(0, 50);
     const query = new URLSearchParams({
       pa: payeeId, pn: payeeName, am: amount.toFixed(2), cu: "INR", tr: orderId, tn: `MBA ${g.goal_name}`.slice(0, 50),
     }).toString().replace(/\+/g, "%20");
-    return { orderId, amount, fee, saving, query, upi: `upi://pay?${query}`, payeeId, payeeName, demo: payeeId === "mba.demo@upi" };
+    return { orderId, amount, fee, saving, query, upi: `upi://pay?${query}`, payeeId, payeeName };
   });
