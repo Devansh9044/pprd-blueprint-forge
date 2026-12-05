@@ -24,6 +24,7 @@ import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/h
 import { Route as AuthenticatedLaptopRouteImport } from './routes/_authenticated/laptop'
 import { Route as AuthenticatedMobileRouteImport } from './routes/_authenticated/mobile'
 import { Route as AuthenticatedRechargeRouteImport } from './routes/_authenticated/recharge'
+import { Route as AuthenticatedRechargeHistoryRouteImport } from './routes/_authenticated/recharge-history'
 import { Route as AuthenticatedRewardsRouteImport } from './routes/_authenticated/rewards'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedGoalsIndexRouteImport } from './routes/_authenticated/goals.index'
@@ -103,6 +104,12 @@ const AuthenticatedRechargeRoute = AuthenticatedRechargeRouteImport.update({
   path: '/recharge',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRechargeHistoryRoute =
+  AuthenticatedRechargeHistoryRouteImport.update({
+    id: '/recharge-history',
+    path: '/recharge-history',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRewardsRoute = AuthenticatedRewardsRouteImport.update({
   id: '/rewards',
   path: '/rewards',
@@ -140,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/laptop': typeof AuthenticatedLaptopRoute
   '/mobile': typeof AuthenticatedMobileRoute
   '/recharge': typeof AuthenticatedRechargeRoute
+  '/recharge-history': typeof AuthenticatedRechargeHistoryRoute
   '/rewards': typeof AuthenticatedRewardsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/goals/$goalId': typeof AuthenticatedGoalsGoalIdRoute
@@ -160,6 +168,7 @@ export interface FileRoutesByTo {
   '/laptop': typeof AuthenticatedLaptopRoute
   '/mobile': typeof AuthenticatedMobileRoute
   '/recharge': typeof AuthenticatedRechargeRoute
+  '/recharge-history': typeof AuthenticatedRechargeHistoryRoute
   '/rewards': typeof AuthenticatedRewardsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/goals/$goalId': typeof AuthenticatedGoalsGoalIdRoute
@@ -182,6 +191,7 @@ export interface FileRoutesById {
   '/_authenticated/laptop': typeof AuthenticatedLaptopRoute
   '/_authenticated/mobile': typeof AuthenticatedMobileRoute
   '/_authenticated/recharge': typeof AuthenticatedRechargeRoute
+  '/_authenticated/recharge-history': typeof AuthenticatedRechargeHistoryRoute
   '/_authenticated/rewards': typeof AuthenticatedRewardsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/goals/$goalId': typeof AuthenticatedGoalsGoalIdRoute
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/laptop'
     | '/mobile'
     | '/recharge'
+    | '/recharge-history'
     | '/rewards'
     | '/settings'
     | '/goals/$goalId'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/laptop'
     | '/mobile'
     | '/recharge'
+    | '/recharge-history'
     | '/rewards'
     | '/settings'
     | '/goals/$goalId'
@@ -245,6 +257,7 @@ export interface FileRouteTypes {
     | '/_authenticated/laptop'
     | '/_authenticated/mobile'
     | '/_authenticated/recharge'
+    | '/_authenticated/recharge-history'
     | '/_authenticated/rewards'
     | '/_authenticated/settings'
     | '/_authenticated/goals/$goalId'
@@ -368,6 +381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRechargeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/recharge-history': {
+      id: '/_authenticated/recharge-history'
+      path: '/recharge-history'
+      fullPath: '/recharge-history'
+      preLoaderRoute: typeof AuthenticatedRechargeHistoryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/rewards': {
       id: '/_authenticated/rewards'
       path: '/rewards'
@@ -408,6 +428,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLaptopRoute: typeof AuthenticatedLaptopRoute
   AuthenticatedMobileRoute: typeof AuthenticatedMobileRoute
   AuthenticatedRechargeRoute: typeof AuthenticatedRechargeRoute
+  AuthenticatedRechargeHistoryRoute: typeof AuthenticatedRechargeHistoryRoute
   AuthenticatedRewardsRoute: typeof AuthenticatedRewardsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedGoalsGoalIdRoute: typeof AuthenticatedGoalsGoalIdRoute
@@ -423,6 +444,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLaptopRoute: AuthenticatedLaptopRoute,
   AuthenticatedMobileRoute: AuthenticatedMobileRoute,
   AuthenticatedRechargeRoute: AuthenticatedRechargeRoute,
+  AuthenticatedRechargeHistoryRoute: AuthenticatedRechargeHistoryRoute,
   AuthenticatedRewardsRoute: AuthenticatedRewardsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedGoalsGoalIdRoute: AuthenticatedGoalsGoalIdRoute,

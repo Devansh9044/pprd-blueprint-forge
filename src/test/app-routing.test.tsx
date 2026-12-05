@@ -7,6 +7,12 @@ import { routeTree } from "@/routeTree.gen";
 // Match routes without running loaders or rendering: loaders may need a server or
 // network the test run lacks, and jsdom never loads the stylesheets React waits on.
 describe("App routing", () => {
+  it("keeps recharge payment history under the signed-in layout", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const matches = router.matchRoutes("/recharge-history");
+    expect(matches.at(-1)?.routeId).toBe("/_authenticated/recharge-history");
+    expect(matches.some((match) => match.routeId === "/_authenticated")).toBe(true);
+  });
   it("matches a page for / instead of falling back to not found", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 

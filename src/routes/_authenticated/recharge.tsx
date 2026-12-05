@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import { configQuery, meQuery, productsQuery } from "@/components/mba/data";
 import { createGoal } from "@/lib/goals.functions";
 import { inr, moduleFee, productDaily, round2 } from "@/lib/savings";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Gift } from "lucide-react";
+import { CheckCircle2, Gift, ReceiptText } from "lucide-react";
 import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/recharge")({
@@ -55,7 +55,7 @@ const dailyOf = (p: {
   });
 
 function RechargePage() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { data = [] } = useQuery(productsQuery("recharge"));
   const { data: cfg } = useQuery(configQuery);
   const { data: me } = useQuery(meQuery);
@@ -107,6 +107,9 @@ function RechargePage() {
 
   return (
     <AppShell title={t("recharge")} back>
+      <div className="mb-4 flex justify-end">
+        <Button variant="outline" asChild><Link to="/recharge-history"><ReceiptText />{lang === "hi" ? "लेन-देन इतिहास" : "Payment history"}</Link></Button>
+      </div>
       {cfg?.["offer_text"] && (
         <div className="mb-4 flex items-start gap-3 rounded-2xl border border-gold bg-offer p-3">
           <Gift className="mt-0.5 h-5 w-5 shrink-0 text-offer-foreground" />

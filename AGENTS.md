@@ -43,3 +43,4 @@ use the editor.
 - Payment-reference submissions require a non-null authenticated owner and member-only execution grants, because SQL null comparisons do not reject anonymous callers.
 
 - Recharge benefit labels must come from catalog data, and fee breakdowns must reuse savings helpers; reference screenshots are not a source of plan entitlements or pricing.
+- Recharge history uses an owner-keyed paginated transaction query joined to recharge goals; receipts show stored amounts and only verified credit, because payment records are not proof of unreviewed funds or completed recharges.

@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Recharge transaction history with statuses, dates and individual receipts
+- [ ] Verify recharge history and receipts with real signed-in payments — session access unavailable for the user-managed backend
+
 - [x] Fix only the seven selected security findings: signup privileges, payment-reference ownership, simulated credits and private photo access
 
 - [x] Real market prices for phones, iPhones, laptops, bikes (one-time, 17 Nov 2026)
