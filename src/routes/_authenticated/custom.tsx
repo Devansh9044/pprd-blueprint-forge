@@ -81,7 +81,8 @@ function CustomPage() {
           <p className={`text-xs ${err ? "text-destructive" : "text-muted-foreground"}`}>{err ?? `Allowed ${inr(min)} – ${inr(max)}`}</p>
           {!err && fee > 0 && <p className="rounded-xl bg-primary-soft p-2 text-sm">You pay <b>{inr(round2(Number(daily) + fee))}</b> a day: {inr(Number(daily))} saving + {inr(fee)} fee.</p>}
         </div>
-        <Button disabled={!!err || !!targetErr || busy} onClick={go} className="h-12 w-full rounded-xl text-base font-bold">Generate QR</Button>
+        <Button disabled={!!err || !!targetErr || busy} onClick={go} className="h-12 w-full rounded-xl text-base font-bold">Pay now</Button>
+        <p className="text-center text-xs text-muted-foreground">PhonePe, Google Pay, Paytm, CRED, BHIM, Amazon Pay, Scan QR or UPI ID</p>
       </div>
     </AppShell>
   );
