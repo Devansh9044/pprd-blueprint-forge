@@ -17,7 +17,8 @@ function GoalsPage() {
   const [tab, setTab] = useState<"active" | "completed" | "history">("active");
   const { data: goals = [] } = useQuery(goalsQuery);
   const { data: tx = [] } = useQuery(txQuery);
-  const list = goals.filter((g) => (tab === "completed" ? g.status === "completed" : g.status !== "completed"));
+  const isDone = (s: string) => s === "completed" || s === "refunded";
+  const list = goals.filter((g) => (tab === "completed" ? isDone(g.status) : !isDone(g.status)));
   const history = tx.filter((x) => !["pending", "expired"].includes(x.payment_status));
   return (
     <AppShell title={t("goals")}>
@@ -47,7 +48,7 @@ function GoalsPage() {
             const pct = total > 0 ? Math.min(100, (Number(g.saved_amount) / total) * 100) : 0;
             return (
               <Link key={g.id} to="/goals/$goalId" params={{ goalId: g.id }} search={{ pay: false }} className="block rounded-2xl bg-card p-4 shadow-card">
-                <div className="flex justify-between"><p className="font-bold">{g.goal_name}</p><span className="text-xs capitalize text-muted-foreground">{g.status}</span></div>
+                <div className="flex justify-between"><p className="font-bold">{g.goal_name}</p><span className="text-xs capitalize text-muted-foreground">{g.status.replace("_", " ")}</span></div>
                 <p className="text-sm text-muted-foreground">{inr(Number(g.saved_amount))} of {inr(total)} · {inr(round2(Number(g.daily_saving) + Number(g.fee_per_day ?? 0)))}{t("perDay")}</p>
                 <Progress value={pct} className="mt-2 h-2" />
               </Link>
