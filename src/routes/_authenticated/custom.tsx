@@ -1,16 +1,17 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/mba/AppShell";
-import { configQuery } from "@/components/mba/data";
+import { configQuery, goalsQuery, meQuery, txQuery } from "@/components/mba/data";
 import { createGoal } from "@/lib/goals.functions";
-import { validateCustomAmount, inr, moduleFee, round2 } from "@/lib/savings";
+import { validateCustomAmount, inr, liveStreak, moduleFee, round2 } from "@/lib/savings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/lib/i18n";
+import { Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/custom")({
   head: () => ({ meta: [{ title: "Custom Saving – MBA" }, { name: "description", content: "Pick your own daily amount and pay by UPI QR." }] }),
@@ -33,6 +34,16 @@ function CustomPage() {
   const targetNum = Number(target);
   const targetErr = !Number.isFinite(targetNum) || targetNum < Number(daily) || targetNum > 10000000 ? "Enter a valid target amount" : null;
   const fee = moduleFee("custom", cfg);
+  const { data: goals = [] } = useQuery(goalsQuery);
+  const { data: tx = [] } = useQuery(txQuery);
+  const { data: me } = useQuery(meQuery);
+  const customGoals = goals.filter((g) => g.module === "custom");
+  const ids = new Set(customGoals.map((g) => g.id));
+  const saved = customGoals.reduce((s, g) => s + Number(g.saved_amount), 0);
+  const paid = tx.filter((x) => ids.has(x.goal_id) && x.payment_status === "verified");
+  const today = new Date().toDateString();
+  const todaySaved = paid.filter((x) => new Date(x.created_at).toDateString() === today).reduce((s, x) => s + Number(x.amount) - Number(x.fee ?? 0), 0);
+  const milestone = 20000;
   const go = async () => {
     if (busy) return;
     setBusy(true);
@@ -41,14 +52,29 @@ function CustomPage() {
   };
   return (
     <AppShell title={t("custom")} back>
+      <div className="mb-3 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-center">
+        <p className="text-sm font-semibold">Save Regularly for 90 Days</p>
+        <p className="font-bold text-orange-600">Get a Chance to Win an iPhone 17!</p>
+      </div>
+      <section className="mb-4 rounded-3xl bg-[#14325c] p-5 text-white shadow-card">
+        <div className="flex items-start justify-between"><div><p className="text-xs font-semibold text-amber-300">Total Custom Savings</p><p className="font-display text-4xl font-extrabold">{inr(saved)}</p></div><Trophy className="h-7 w-7 text-amber-300" /></div>
+        <div className="mt-4 grid grid-cols-3 text-xs opacity-90">
+          <div><p>Today's Saving</p><p className="text-base font-bold">{inr(round2(todaySaved))}</p></div>
+          <div className="text-center"><p>Completed</p><p className="text-base font-bold">{paid.length} Payments</p></div>
+          <div className="text-right"><p>Day Streak</p><p className="text-base font-bold text-amber-300">{liveStreak(me?.streak)} Days</p></div>
+        </div>
+        <p className="mt-4 text-xs opacity-80">Active Progress (Milestone: {inr(milestone)})</p>
+        <div className="mt-2 h-1.5 rounded-full bg-white/20"><div className="h-full rounded-full bg-amber-300" style={{ width: `${Math.min(100, (saved / milestone) * 100)}%` }} /></div>
+        <Link to="/goals" className="mt-3 block text-right text-xs font-bold text-amber-300">View Saving History →</Link>
+      </section>
       <div className="space-y-4 rounded-3xl bg-card p-5 shadow-card">
         <div className="space-y-1"><Label>Goal name</Label><Input placeholder="e.g. Trip to Goa" value={name} onChange={(e) => setName(e.target.value)} /></div>
         <div className="space-y-1"><Label>Target amount (₹)</Label><Input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} />{targetErr && <p className="text-xs text-destructive">{targetErr}</p>}</div>
         <div className="space-y-2">
           <Label>Daily amount</Label>
-          <div className="grid grid-cols-4 gap-2">
-            {[10, 50, 100, 500].map((a) => (
-              <button key={a} onClick={() => setDaily(String(a))} className={`rounded-xl border py-2 font-bold ${daily === String(a) ? "border-primary bg-primary text-primary-foreground" : ""}`}>₹{a}</button>
+          <div className="grid grid-cols-5 gap-2">
+            {[10, 20, 30, 50, 100, 200, 500, 1000, 1100, 1200].filter((a) => a >= min && a <= max).map((a) => (
+              <button key={a} onClick={() => setDaily(String(a))} className={`rounded-xl border py-2 text-sm font-bold ${daily === String(a) ? "border-primary bg-primary text-primary-foreground" : ""}`}>₹{a}{fee > 0 && <span className="block text-[10px] font-medium opacity-75">+ {inr(fee)}</span>}</button>
             ))}
           </div>
           <Input inputMode="decimal" value={daily} onChange={(e) => setDaily(e.target.value)} />
