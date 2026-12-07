@@ -207,7 +207,7 @@ export type Database = {
           fulfilled_at: string | null
           fulfilled_by: string | null
           fulfilled_ref: string | null
-          goal_amount: number
+          goal_amount: number | null
           goal_name: string
           id: string
           meta: NonNullable<Json>
@@ -227,7 +227,7 @@ export type Database = {
           fulfilled_at?: string | null
           fulfilled_by?: string | null
           fulfilled_ref?: string | null
-          goal_amount: number
+          goal_amount?: number | null
           goal_name: string
           id?: string
           meta?: NonNullable<Json>
@@ -246,7 +246,7 @@ export type Database = {
           fulfilled_at?: string | null
           fulfilled_by?: string | null
           fulfilled_ref?: string | null
-          goal_amount?: number
+          goal_amount?: number | null
           goal_name?: string
           id?: string
           meta?: NonNullable<Json>

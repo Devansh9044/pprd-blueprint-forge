@@ -1,0 +1,1 @@
+ALTER TABLE public.saving_goals ALTER COLUMN goal_amount DROP NOT NULL;

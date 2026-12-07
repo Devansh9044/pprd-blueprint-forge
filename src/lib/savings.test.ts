@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { liveStreak, moduleFee, paymentFor, productDaily, rechargeDaily, validateCustomAmount } from "./savings";
+import { parseCustomTarget, liveStreak, moduleFee, paymentFor, productDaily, rechargeDaily, validateCustomAmount } from "./savings";
 
 describe("saving rules", () => {
   it("product daily saving = price ÷ days, rounded up so the full price is saved", () => {
@@ -52,5 +52,14 @@ describe("saving rules", () => {
     expect(liveStreak({ current: 5, last_date: "2026-11-24" }, now)).toBe(5);
     expect(liveStreak({ current: 5, last_date: "2026-11-23" }, now)).toBe(0);
     expect(liveStreak(null, now)).toBe(0);
+  });
+  it("custom saving: blank target = no goal, otherwise target must be at least the daily amount", () => {
+    expect(parseCustomTarget("", 50)).toBeNull();
+    expect(parseCustomTarget("5000", 50)).toBe(5000);
+    expect(parseCustomTarget("20", 50)).toBe("invalid");
+    expect(parseCustomTarget("abc", 50)).toBe("invalid");
+  });
+  it("no-goal saving: every payment saves the full daily amount + fee", () => {
+    expect(paymentFor(50, 1, Infinity)).toEqual({ saving: 50, fee: 1, amount: 51 });
   });
 });

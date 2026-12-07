@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { FEE_KEYS, moduleFee, paymentFor, productDaily, round2, validateCustomAmount } from "./savings";
+import { FEE_KEYS, moduleFee, parseCustomTarget, paymentFor, productDaily, round2, validateCustomAmount } from "./savings";
 import { receivingUpiId } from "./payment-settings";
 
 // App ka din IST (UTC+5:30) me chalta hai (streak bhi IST me hai), isliye goal ki dates bhi IST se.
@@ -25,8 +25,8 @@ export const createGoal = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     let row: {
-      module: string; product_id: string | null; goal_name: string; goal_amount: number;
-      daily_saving: number; fee_per_day: number; start_date: string; end_date: string; meta: Record<string, string>;
+      module: string; product_id: string | null; goal_name: string; goal_amount: number | null;
+      daily_saving: number; fee_per_day: number; start_date: string; end_date: string | null; meta: Record<string, string>;
     };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Owner's extra charge per module is admin config; read it server-side so the client can't change it.
@@ -63,13 +63,14 @@ export const createGoal = createServerFn({ method: "POST" })
       const max = Number.isFinite(rawMax) && rawMax >= min ? rawMax : 10000;
       const err = validateCustomAmount(data.daily, min, max);
       if (err) throw new Error(err);
-      const target = Number(data.target);
-      if (!Number.isFinite(target) || target < Number(data.daily) || target > 10000000) throw new Error("Enter a valid target amount");
-      const name = data.name.trim().slice(0, 60) || "Custom Saving";
-      const days = Math.ceil(target / Number(data.daily));
+      // Khaali target = koi goal nahi, bas paisa jama hota rahe (open saving).
+      const target = parseCustomTarget(data.target, Number(data.daily));
+      if (target === "invalid") throw new Error("Enter a valid target amount");
+      const name = data.name.trim().slice(0, 60) || (target == null ? "My Savings" : "Custom Saving");
       row = {
-        module: "custom", product_id: null, goal_name: name, goal_amount: round2(target),
-        daily_saving: round2(Number(data.daily)), fee_per_day: moduleFee("custom", fees), start_date: istDate(), end_date: istDate(days), meta: {},
+        module: "custom", product_id: null, goal_name: name, goal_amount: target,
+        daily_saving: round2(Number(data.daily)), fee_per_day: moduleFee("custom", fees), start_date: istDate(),
+        end_date: target == null ? null : istDate(Math.ceil(target / Number(data.daily))), meta: {},
       };
     }
     const { data: g, error } = await supabaseAdmin.from("saving_goals").insert({ ...row, user_id: userId }).select("id").single();
@@ -103,8 +104,9 @@ export const deleteGoal = createServerFn({ method: "POST" })
 
 export const createDemoOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { goalId: string }) => {
+  .inputValidator((d: { goalId: string; amount?: string | undefined }) => {
     if (typeof d?.goalId !== "string" || !d.goalId) throw new Error("Goal not found");
+    if (d.amount != null && typeof d.amount !== "string") throw new Error("Enter a valid amount");
     return d;
   })
   .handler(async ({ data, context }) => {
@@ -123,10 +125,22 @@ export const createDemoOrder = createServerFn({ method: "POST" })
     const { data: waitingTx } = await supabaseAdmin.from("transactions").select("amount, fee")
       .eq("goal_id", g.id).eq("user_id", userId).eq("payment_status", "submitted");
     const waiting = round2((waitingTx ?? []).reduce((s, x) => s + Number(x.amount) - Number(x.fee ?? 0), 0));
-    const remaining = round2(Number(g.goal_amount) - Number(g.saved_amount) - waiting);
+    const remaining = g.goal_amount == null ? Infinity : round2(Number(g.goal_amount) - Number(g.saved_amount) - waiting);
     if (remaining <= 0) throw new Error("Your earlier payment is still being checked. This goal will be complete once it is approved.");
     // Member pays the saving part + the owner's fee; only the saving part is credited to the goal.
-    const { amount, fee, saving } = paymentFor(Number(g.daily_saving), Number(g.fee_per_day ?? 0), remaining);
+    // Bina target wali custom saving: member har baar apna amount (admin ki min/max limit me) chun sakta hai.
+    let daily = Number(g.daily_saving);
+    if (g.goal_amount == null && g.module === "custom" && data.amount) {
+      const { data: lim } = await supabaseAdmin.from("app_config").select("key,value").in("key", ["custom_min", "custom_max"]);
+      const rawMin = Number(lim?.find((c) => c.key === "custom_min")?.value ?? 10);
+      const rawMax = Number(lim?.find((c) => c.key === "custom_max")?.value ?? 10000);
+      const min = Number.isFinite(rawMin) && rawMin > 0 ? rawMin : 10;
+      const max = Number.isFinite(rawMax) && rawMax >= min ? rawMax : 10000;
+      const err = validateCustomAmount(data.amount, min, max);
+      if (err) throw new Error(err);
+      daily = round2(Number(data.amount));
+    }
+    const { amount, fee, saving } = paymentFor(daily, Number(g.fee_per_day ?? 0), remaining);
     // Dialog baar-baar kholne pe naya order nahi banta: wahi pending (15 min ke andar) order dobara use hota hai.
     const { data: open } = await supabaseAdmin.from("transactions").select("provider_order_id")
       .eq("goal_id", g.id).eq("user_id", userId).eq("payment_status", "pending").eq("amount", amount)

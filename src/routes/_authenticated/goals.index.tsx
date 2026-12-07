@@ -44,13 +44,14 @@ function GoalsPage() {
       ) : (
         <div className="space-y-3">
           {list.map((g) => {
+            const open = g.goal_amount == null;
             const total = Number(g.goal_amount);
-            const pct = total > 0 ? Math.min(100, (Number(g.saved_amount) / total) * 100) : 0;
+            const pct = open ? 0 : total > 0 ? Math.min(100, (Number(g.saved_amount) / total) * 100) : 0;
             return (
               <Link key={g.id} to="/goals/$goalId" params={{ goalId: g.id }} search={{ pay: false }} className="block rounded-2xl bg-card p-4 shadow-card">
                 <div className="flex justify-between"><p className="font-bold">{g.goal_name}</p><span className="text-xs capitalize text-muted-foreground">{g.status.replace("_", " ")}</span></div>
-                <p className="text-sm text-muted-foreground">{inr(Number(g.saved_amount))} of {inr(total)} · {inr(round2(Number(g.daily_saving) + Number(g.fee_per_day ?? 0)))}{t("perDay")}</p>
-                <Progress value={pct} className="mt-2 h-2" />
+                <p className="text-sm text-muted-foreground">{inr(Number(g.saved_amount))}{open ? " saved" : ` of ${inr(total)}`} · {inr(round2(Number(g.daily_saving) + Number(g.fee_per_day ?? 0)))}{t("perDay")}</p>
+                {!open && <Progress value={pct} className="mt-2 h-2" />}
               </Link>
             );
           })}

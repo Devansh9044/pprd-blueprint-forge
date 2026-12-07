@@ -13,6 +13,14 @@ export function validateCustomAmount(raw: string, min: number, max: number): str
   return null;
 }
 
+/** Custom target: blank = no goal (open saving, null); otherwise must be ≥ daily and ≤ ₹1 crore. */
+export function parseCustomTarget(raw: string, daily: number): number | null | "invalid" {
+  if (!raw.trim()) return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < daily || n > 10000000) return "invalid";
+  return round2(n);
+}
+
 export const inr = (n: number) =>
   "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 

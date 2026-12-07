@@ -12,3 +12,4 @@
 
 - [x] Professional Recharge and Settings redesign with unchanged savings rules
 - [ ] Verify redesigned pages while signed in — session access unavailable for the user-managed backend
+- [x] Custom saving bina goal ke + har payment pe apna amount (daily button ya type karke)

@@ -36,6 +36,7 @@ function GoalPage() {
   const del = useServerFn(deleteGoal);
   const [deleting, setDeleting] = useState(false);
   const [open, setOpen] = useState(pay);
+  const [payAmt, setPayAmt] = useState<string | null>(null);
   const [refundOpen, setRefundOpen] = useState(false);
   const [refundBusy, setRefundBusy] = useState(false);
   const [refundUpi, setRefundUpi] = useState("");
@@ -45,8 +46,9 @@ function GoalPage() {
   const g = goals?.find((x) => x.id === goalId);
   if (isLoading) return <AppShell title="…" back><p /></AppShell>;
   if (!g) return <AppShell title="Goal" back><p className="py-10 text-center text-muted-foreground">Goal not found.</p></AppShell>;
-  const saved = Number(g.saved_amount), total = Number(g.goal_amount);
-  const pct = Math.min(100, (saved / total) * 100);
+  const openEnded = g.goal_amount == null;
+  const saved = Number(g.saved_amount), total = openEnded ? Infinity : Number(g.goal_amount);
+  const pct = openEnded ? 0 : Math.min(100, (saved / total) * 100);
   const fee = Number(g.fee_per_day ?? 0);
   const today = round2(Math.min(Number(g.daily_saving), round2(total - saved)) + fee);
   const canRefund = saved > 0 && (g.status === "active" || g.status === "paused" || (g.status === "completed" && !g.fulfilled_at));
@@ -89,7 +91,7 @@ function GoalPage() {
     qc.invalidateQueries();
   };
   const rows = [
-    ["Daily saving", inr(Number(g.daily_saving))], ...(fee > 0 ? [["Service fee / day", inr(fee)]] : []), ["Remaining", inr(round2(total - saved))],
+    ["Daily saving", inr(Number(g.daily_saving))], ...(fee > 0 ? [["Service fee / day", inr(fee)]] : []), ["Remaining", openEnded ? "No target" : inr(round2(total - saved))],
     ["Started", g.start_date], ["Target date", g.end_date ?? "—"], ["Status", g.status.replace("_", " ")],
     ...((g.meta as Record<string, string>)?.["mobile_number"] ? [["Mobile", (g.meta as Record<string, string>)["mobile_number"]]] : []),
   ];
@@ -98,8 +100,9 @@ function GoalPage() {
       <div className="rounded-3xl bg-hero p-5 text-primary-foreground">
         <p className="text-sm opacity-80">Saved</p>
         <p className="text-4xl font-extrabold font-display">{inr(saved)}</p>
+        {openEnded ? <p className="text-sm opacity-90">No target – keep saving</p> : <>
         <p className="text-sm opacity-90">of {inr(total)} · {pct.toFixed(1)}%</p>
-        <Progress value={pct} className="mt-3 h-3 bg-primary-foreground/25" />
+        <Progress value={pct} className="mt-3 h-3 bg-primary-foreground/25" /></>}
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-2">
         {rows.map(([k, v]) => (<div key={k} className="rounded-2xl bg-card p-3 shadow-card"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-bold capitalize">{v}</dd></div>))}
@@ -129,7 +132,24 @@ function GoalPage() {
           ✅ Refunded <b>{inr(saved)}</b>{g.fulfilled_at ? <> on <b>{new Date(g.fulfilled_at).toLocaleDateString("en-IN")}</b></> : null}. Reference: <b className="font-mono">{g.fulfilled_ref}</b>
         </div>
       )}
-      {g.status === "active" && <Button onClick={() => setOpen(true)} className="mt-4 h-12 w-full rounded-xl text-base font-bold">{t("payToday")} · {inr(today)}</Button>}
+      {g.status === "active" && openEnded && (() => {
+        const amt = payAmt ?? String(g.daily_saving);
+        const n = Number(amt), ok = /^\d+(\.\d{1,2})?$/.test(amt.trim()) && n > 0;
+        return (
+          <div className="mt-4 space-y-2 rounded-2xl bg-card p-4 shadow-card">
+            <p className="text-sm font-semibold">Aaj kitna jama karein?</p>
+            <div className="grid grid-cols-5 gap-2">
+              {[10, 20, 50, 100, 200, 500, 1000].map((a) => (
+                <button key={a} onClick={() => setPayAmt(String(a))} className={`rounded-xl border py-2 text-sm font-bold ${amt === String(a) ? "border-primary bg-primary text-primary-foreground" : ""}`}>₹{a}</button>
+              ))}
+            </div>
+            <Input inputMode="decimal" value={amt} onChange={(e) => setPayAmt(e.target.value)} placeholder="Apna amount likhein" />
+            <Button disabled={!ok} onClick={() => setOpen(true)} className="h-12 w-full rounded-xl text-base font-bold">{t("payToday")} · {ok ? inr(round2(n + fee)) : "—"}</Button>
+            {ok && fee > 0 && <p className="text-xs text-muted-foreground">{inr(n)} saving + {inr(fee)} fee</p>}
+          </div>
+        );
+      })()}
+      {g.status === "active" && !openEnded && <Button onClick={() => setOpen(true)} className="mt-4 h-12 w-full rounded-xl text-base font-bold">{t("payToday")} · {inr(today)}</Button>}
       {(g.status === "active" || g.status === "paused") && <Button variant="outline" onClick={togglePause} className="mt-2 w-full rounded-xl">{g.status === "paused" ? "Resume goal" : "Pause goal"}</Button>}
       {g.status !== "completed" && saved === 0 && <Button variant="outline" disabled={deleting} onClick={removeGoal} className="mt-2 w-full rounded-xl text-destructive">Delete goal</Button>}
       {canRefund && !refundOpen && <Button variant="outline" onClick={() => setRefundOpen(true)} className="mt-2 w-full rounded-xl text-destructive">Cancel goal &amp; request refund</Button>}
@@ -158,7 +178,7 @@ function GoalPage() {
           </div>
         ))}
       </div>
-      <PayDialog goalId={g.id} open={open} onOpenChange={(o) => { setOpen(o); if (!o && pay) nav({ search: { pay: false }, replace: true }); }} />
+      <PayDialog goalId={g.id} amount={openEnded ? (payAmt ?? String(g.daily_saving)) : undefined} open={open} onOpenChange={(o) => { setOpen(o); if (!o && pay) nav({ search: { pay: false }, replace: true }); }} />
     </AppShell>
   );
 }

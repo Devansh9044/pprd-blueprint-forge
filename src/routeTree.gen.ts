@@ -17,6 +17,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAdminRefundsRouteImport } from './routes/_authenticated/admin-refunds'
 import { Route as AuthenticatedBikeRouteImport } from './routes/_authenticated/bike'
 import { Route as AuthenticatedCollegeRouteImport } from './routes/_authenticated/college'
 import { Route as AuthenticatedCustomRouteImport } from './routes/_authenticated/custom'
@@ -69,6 +70,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminRefundsRoute =
+  AuthenticatedAdminRefundsRouteImport.update({
+    id: '/admin-refunds',
+    path: '/admin-refunds',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedBikeRoute = AuthenticatedBikeRouteImport.update({
   id: '/bike',
   path: '/bike',
@@ -140,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/admin-refunds': typeof AuthenticatedAdminRefundsRoute
   '/bike': typeof AuthenticatedBikeRoute
   '/college': typeof AuthenticatedCollegeRoute
   '/custom': typeof AuthenticatedCustomRoute
@@ -161,6 +169,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/admin-refunds': typeof AuthenticatedAdminRefundsRoute
   '/bike': typeof AuthenticatedBikeRoute
   '/college': typeof AuthenticatedCollegeRoute
   '/custom': typeof AuthenticatedCustomRoute
@@ -184,6 +193,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/admin-refunds': typeof AuthenticatedAdminRefundsRoute
   '/_authenticated/bike': typeof AuthenticatedBikeRoute
   '/_authenticated/college': typeof AuthenticatedCollegeRoute
   '/_authenticated/custom': typeof AuthenticatedCustomRoute
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/admin'
+    | '/admin-refunds'
     | '/bike'
     | '/college'
     | '/custom'
@@ -228,6 +239,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/admin'
+    | '/admin-refunds'
     | '/bike'
     | '/college'
     | '/custom'
@@ -250,6 +262,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/_authenticated/admin'
+    | '/_authenticated/admin-refunds'
     | '/_authenticated/bike'
     | '/_authenticated/college'
     | '/_authenticated/custom'
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin-refunds': {
+      id: '/_authenticated/admin-refunds'
+      path: '/admin-refunds'
+      fullPath: '/admin-refunds'
+      preLoaderRoute: typeof AuthenticatedAdminRefundsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/bike': {
@@ -421,6 +441,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAdminRefundsRoute: typeof AuthenticatedAdminRefundsRoute
   AuthenticatedBikeRoute: typeof AuthenticatedBikeRoute
   AuthenticatedCollegeRoute: typeof AuthenticatedCollegeRoute
   AuthenticatedCustomRoute: typeof AuthenticatedCustomRoute
@@ -437,6 +458,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAdminRefundsRoute: AuthenticatedAdminRefundsRoute,
   AuthenticatedBikeRoute: AuthenticatedBikeRoute,
   AuthenticatedCollegeRoute: AuthenticatedCollegeRoute,
   AuthenticatedCustomRoute: AuthenticatedCustomRoute,

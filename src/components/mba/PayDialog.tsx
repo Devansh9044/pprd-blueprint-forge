@@ -23,7 +23,7 @@ export const UPI_APPS = [
   { id: "amazon", name: "Amazon Pay", mark: "a", scheme: "upi://pay?", color: "bg-brand-amazon" },
 ] as const;
 
-export function PayDialog({ goalId, open, onOpenChange }: { goalId: string | null; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function PayDialog({ goalId, open, onOpenChange, amount }: { goalId: string | null; open: boolean; onOpenChange: (o: boolean) => void; amount?: string | undefined }) {
   const create = useServerFn(createDemoOrder);
   const qc = useQueryClient();
   const [order, setOrder] = useState<Order | null>(null);
@@ -37,7 +37,7 @@ export function PayDialog({ goalId, open, onOpenChange }: { goalId: string | nul
     if (!open || !goalId) return;
     let cancelled = false; // dialog band/dobara khula to purana jawab state overwrite na kare
     setOrder(null); setStatus("idle"); setUtr(""); setTab("apps"); setOpened(null);
-    create({ data: { goalId } })
+    create({ data: { goalId, amount } })
       .then(async (o) => { const qr = await QRCode.toDataURL(o.upi, { width: 260, margin: 1 }); if (cancelled) return; setOrder({ ...o, qr }); setStatus("pending"); })
       .catch((e) => { if (cancelled) return; toast.error(e.message); onOpenChange(false); });
     return () => { cancelled = true; };

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/mba/AppShell";
 import { configQuery, goalsQuery, meQuery, txQuery } from "@/components/mba/data";
 import { createGoal } from "@/lib/goals.functions";
-import { validateCustomAmount, inr, liveStreak, moduleFee, round2 } from "@/lib/savings";
+import { parseCustomTarget, validateCustomAmount, inr, liveStreak, moduleFee, round2 } from "@/lib/savings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,13 +26,12 @@ function CustomPage() {
   const max = Number.isFinite(rawMax) && rawMax >= min ? rawMax : 10000;
   const [name, setName] = useState("");
   const [daily, setDaily] = useState("50");
-  const [target, setTarget] = useState("5000");
+  const [target, setTarget] = useState("");
   const [busy, setBusy] = useState(false);
   const create = useServerFn(createGoal);
   const nav = useNavigate();
   const err = validateCustomAmount(daily, min, max);
-  const targetNum = Number(target);
-  const targetErr = !Number.isFinite(targetNum) || targetNum < Number(daily) || targetNum > 10000000 ? "Enter a valid target amount" : null;
+  const targetErr = parseCustomTarget(target, Number(daily)) === "invalid" ? "Enter a valid target amount, or leave it empty" : null;
   const fee = moduleFee("custom", cfg);
   const { data: goals = [] } = useQuery(goalsQuery);
   const { data: tx = [] } = useQuery(txQuery);
@@ -68,8 +67,8 @@ function CustomPage() {
         <Link to="/goals" className="mt-3 block text-right text-xs font-bold text-amber-300">View Saving History →</Link>
       </section>
       <div className="space-y-4 rounded-3xl bg-card p-5 shadow-card">
-        <div className="space-y-1"><Label>Goal name</Label><Input placeholder="e.g. Trip to Goa" value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="space-y-1"><Label>Target amount (₹)</Label><Input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} />{targetErr && <p className="text-xs text-destructive">{targetErr}</p>}</div>
+        <div className="space-y-1"><Label>Name (optional)</Label><Input placeholder="e.g. My Savings" value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="space-y-1"><Label>Target amount (₹) – optional</Label><Input inputMode="decimal" placeholder="No target – just keep saving" value={target} onChange={(e) => setTarget(e.target.value)} /><p className="text-xs text-muted-foreground">Khaali chhodein to bina goal ke paisa jama hota rahega.</p>{targetErr && <p className="text-xs text-destructive">{targetErr}</p>}</div>
         <div className="space-y-2">
           <Label>Daily amount</Label>
           <div className="grid grid-cols-5 gap-2">
