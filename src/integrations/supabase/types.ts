@@ -110,6 +110,60 @@ export type Database = {
         }
         Relationships: []
       }
+      refund_requests: {
+        Row: {
+          amount: number
+          created_at: string
+          goal_id: string
+          id: string
+          prev_status: string
+          processed_at: string | null
+          processed_by: string | null
+          reason: string | null
+          refund_ref: string | null
+          refund_upi: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          goal_id: string
+          id?: string
+          prev_status: string
+          processed_at?: string | null
+          processed_by?: string | null
+          reason?: string | null
+          refund_ref?: string | null
+          refund_upi?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          goal_id?: string
+          id?: string
+          prev_status?: string
+          processed_at?: string | null
+          processed_by?: string | null
+          reason?: string | null
+          refund_ref?: string | null
+          refund_upi?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refund_requests_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "saving_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rewards: {
         Row: {
           created_at: string
@@ -318,6 +372,11 @@ export type Database = {
     }
     Functions: {
       _credit_transaction: { Args: { _tx_id: string }; Returns: undefined }
+      admin_complete_refund: {
+        Args: { _ref: string; _request_id: string }
+        Returns: undefined
+      }
+      admin_list_refunds: { Args: { _show?: string }; Returns: Json }
       admin_mark_fulfilled: {
         Args: { _goal_id: string; _ref: string }
         Returns: undefined
@@ -336,10 +395,15 @@ export type Database = {
         Returns: boolean
       }
       real_upi_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
+      request_goal_refund: {
+        Args: { _goal_id: string; _reason?: string; _upi: string }
+        Returns: Json
+      }
       submit_payment_utr: {
         Args: { _order_id: string; _utr: string }
         Returns: Json
       }
+      withdraw_goal_refund: { Args: { _goal_id: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"
