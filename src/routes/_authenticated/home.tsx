@@ -12,13 +12,13 @@ export const Route = createFileRoute("/_authenticated/home")({
   component: HomePage,
 });
 
-const modules: { to: string; key: Key; icon: typeof Smartphone }[] = [
-  { to: "/recharge", key: "recharge", icon: Signal },
-  { to: "/mobile", key: "mobile", icon: Smartphone },
-  { to: "/laptop", key: "laptop", icon: Laptop },
-  { to: "/bike", key: "bike", icon: Bike },
-  { to: "/college", key: "college", icon: GraduationCap },
-  { to: "/custom", key: "custom", icon: Wallet },
+const modules: { to: string; key: Key; icon: typeof Smartphone; tint: string }[] = [
+  { to: "/recharge", key: "recharge", tint: "bg-sky-100 text-sky-800", icon: Signal },
+  { to: "/mobile", key: "mobile", tint: "bg-pink-100 text-pink-800", icon: Smartphone },
+  { to: "/laptop", key: "laptop", tint: "bg-violet-100 text-violet-800", icon: Laptop },
+  { to: "/bike", key: "bike", tint: "bg-amber-100 text-amber-800", icon: Bike },
+  { to: "/college", key: "college", tint: "bg-emerald-100 text-emerald-800", icon: GraduationCap },
+  { to: "/custom", key: "custom", tint: "bg-orange-100 text-orange-800", icon: Wallet },
 ];
 
 function HomePage() {
@@ -50,14 +50,21 @@ function HomePage() {
           ))}
         </div>
       </section>
-      <div className="mt-5 grid grid-cols-3 gap-3">
-        {modules.map(({ to, key, icon: I }) => (
-          <Link key={to} to={to} className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl bg-card p-2 text-center shadow-card transition active:scale-95">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-soft"><I className="h-6 w-6 text-accent" /></span>
-            <span className="text-xs font-semibold leading-tight">{t(key)}</span>
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        {modules.map(({ to, key, icon: I, tint }) => (
+          <Link key={to} to={to} className={`flex items-center gap-3 rounded-2xl p-4 shadow-card transition active:scale-95 ${tint}`}>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-card/80"><I className="h-6 w-6" /></span>
+            <span className="min-w-0 text-sm font-bold leading-tight">{t(key)}</span>
           </Link>
         ))}
       </div>
+      <Link to="/custom" className="mt-5 flex items-center gap-4 rounded-3xl bg-linear-to-r from-violet-600 to-fuchsia-500 p-5 text-white shadow-card">
+        <Gift className="h-12 w-12 shrink-0" />
+        <span className="min-w-0">
+          <span className="block font-display text-lg font-extrabold">Get Ready for Bigger Offers!</span>
+          <span className="block text-sm opacity-90">Save daily and unlock rewards</span>
+        </span>
+      </Link>
       <p className="mt-6 text-center text-sm font-semibold text-primary">{t("tagline")}</p>
     </AppShell>
   );
