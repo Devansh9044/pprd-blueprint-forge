@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Smartphone, Laptop, Bike, GraduationCap, Wallet, Signal, Flame, Target, Gift, Eye, EyeOff, UserRound } from "lucide-react";
+import { Smartphone, Laptop, Bike, GraduationCap, Wallet, Signal, Flame, Target, Gift, Eye, EyeOff, UserRound, Check } from "lucide-react";
 import { AppShell } from "@/components/mba/AppShell";
 import { goalsQuery, meQuery } from "@/components/mba/data";
 import { useT, type Key } from "@/lib/i18n";
@@ -82,12 +82,17 @@ function HomePage() {
           </Link>
         ))}
       </div>
-      <Link to="/custom" className="mt-5 flex items-center gap-4 rounded-3xl bg-linear-to-r from-violet-600 to-fuchsia-500 p-5 text-white shadow-card">
-        <Gift className="h-12 w-12 shrink-0" />
-        <span className="min-w-0">
-          <span className="block font-display text-lg font-extrabold">Get Ready for Bigger Offers!</span>
-          <span className="block text-sm opacity-90">Save daily and unlock rewards</span>
-        </span>
+      <Link to="/custom" aria-label="Get Ready for Bigger Offers" className="mt-5 block rounded-[1.25rem] bg-promo p-3.5 text-primary-foreground shadow-card transition active:scale-[0.99]">
+        <p className="mx-auto w-fit max-w-full rounded-full bg-gold px-4 py-2.5 text-center text-sm font-extrabold leading-tight text-accent">Get Ready for Bigger Offers! 🎁</p>
+        <div className="mt-4 grid grid-cols-3 gap-1.5 text-[9px] font-bold">
+          {["Exclusive Offers", "Special Rewards", "Exciting Surprises"].map((benefit) => (
+            <span key={benefit} className="flex items-center justify-center gap-1 text-center">
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gold text-accent"><Check className="h-2.5 w-2.5" strokeWidth={3} /></span>
+              {benefit}
+            </span>
+          ))}
+        </div>
+        <p className="mt-4 rounded-lg bg-gold px-3 py-3 text-center text-[13px] font-extrabold leading-tight text-offer-foreground">Something BIG is coming to MBA… Stay Tuned!</p>
       </Link>
       <p className="mt-6 text-center text-sm font-semibold text-primary">{t("tagline")}</p>
     </AppShell>

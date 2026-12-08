@@ -110,6 +110,7 @@
   --ring: oklch(0.68 0.14 235);
   --gradient-hero: linear-gradient(140deg, oklch(0.72 0.13 230), oklch(0.45 0.16 260));
   --gradient-sky: linear-gradient(180deg, oklch(0.93 0.05 228), oklch(1 0 0));
+  --gradient-promo: linear-gradient(135deg, oklch(0.2 0.09 305), oklch(0.34 0.17 300));
   --shadow-card: 0 8px 24px -12px color-mix(in oklab, var(--accent) 25%, transparent);
   --chart-1: oklch(0.68 0.14 235);
   --chart-2: oklch(0.38 0.15 262);
@@ -134,6 +135,7 @@
 
 @utility bg-hero { background-image: var(--gradient-hero); }
 @utility bg-sky { background-image: var(--gradient-sky); }
+@utility bg-promo { background-image: var(--gradient-promo); }
 @utility shadow-card { box-shadow: var(--shadow-card); }
 
 @keyframes coin-fall { 0% { transform: translateY(-40px) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(110vh) rotate(360deg); opacity: 0; } }
