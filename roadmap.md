@@ -1,5 +1,12 @@
 # Roadmap
 
+## Android / Play Store launch
+- [ ] Choose the first step: installable web app (PWA) or planning only — waiting for owner choice
+- [ ] Create and verify the owner's Google Play Console developer account — owner must provide identity details and pay Google's registration fee
+- [ ] Publish the app on its public production URL — owner publishes from Lovable
+- [ ] Create and test the Android wrapper/AAB outside Lovable — requires a final package ID and Android signing setup
+- [ ] Complete Play Console listing, Data safety, content rating and release review — requires owner Play Console access
+
 - [x] Recharge transaction history with statuses, dates and individual receipts
 - [ ] Verify recharge history and receipts with real signed-in payments — session access unavailable for the user-managed backend
 
