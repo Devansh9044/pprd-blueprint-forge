@@ -1,14 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Smartphone, Laptop, Bike, GraduationCap, Wallet, Signal, Flame, Target, Gift } from "lucide-react";
+import { useState } from "react";
+import { Smartphone, Laptop, Bike, GraduationCap, Wallet, Signal, Flame, Target, Gift, Eye, EyeOff, UserRound } from "lucide-react";
 import { AppShell } from "@/components/mba/AppShell";
 import { goalsQuery, meQuery } from "@/components/mba/data";
 import { useT, type Key } from "@/lib/i18n";
 import { inr, liveStreak } from "@/lib/savings";
-import logo from "@/assets/mba-logo.png";
 
 export const Route = createFileRoute("/_authenticated/home")({
-  head: () => ({ meta: [{ title: "Home – MBA Savings" }, { name: "description", content: "Your MBA savings dashboard." }] }),
+  head: () => ({ meta: [
+    { title: "Home – MBA Savings" },
+    { name: "description", content: "Track your savings, streak, goals and rewards with MBA." },
+    { property: "og:title", content: "Home – MBA Savings" },
+    { property: "og:description", content: "Your personal savings dashboard for small daily savings and big goals." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: HomePage,
 });
 
@@ -25,27 +32,44 @@ function HomePage() {
   const { t } = useT();
   const { data: me } = useQuery(meQuery);
   const { data: goals = [] } = useQuery(goalsQuery);
+  const [showTotal, setShowTotal] = useState(false);
   // Refund ho chuka paisa ab user ke paas wapas hai, isliye total saving me nahi gina jaata.
   const total = goals.filter((g) => g.status !== "refunded").reduce((s, g) => s + Number(g.saved_amount), 0);
   const active = goals.filter((g) => g.status === "active").length;
+  const firstName = me?.profile?.full_name?.trim().split(/\s+/)[0]?.toUpperCase() || "USER";
   const stats = [
-    { label: t("streak"), value: liveStreak(me?.streak), icon: Flame },
-    { label: t("activeGoals"), value: active, icon: Target },
-    { label: t("rewards"), value: me?.rewards.length ?? 0, icon: Gift },
+    { label: t("streak"), value: `${liveStreak(me?.streak)} Days`, icon: Flame, color: "text-gold" },
+    { label: t("activeGoals"), value: active, icon: Target, color: "text-primary" },
+    { label: t("rewards"), value: me?.rewards.length ?? 0, icon: Gift, color: "text-reward" },
   ];
   return (
     <AppShell>
-      <section className="-mx-4 rounded-b-3xl bg-hero px-5 pb-6 pt-6 text-primary-foreground">
-        <div className="flex items-center justify-between">
-          <p className="text-lg">{t("hello")}, <b>{me?.profile?.full_name?.split(" ")[0] || "User"}</b> 👋</p>
-          <img src={logo} alt="MBA" width={1024} height={1024} className="h-10 w-10 rounded-xl bg-card" />
+      <section className="-mx-4 px-5 pb-1 pt-7 text-accent">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-display text-5xl font-extrabold leading-none tracking-tight">MBA</h1>
+            <p className="mt-1.5 text-sm font-bold">My Budget Assistant</p>
+          </div>
+          <div className="mt-5 flex max-w-[42%] shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-sm">
+            <UserRound className="h-4 w-4 shrink-0" />
+            <span className="truncate">{firstName}</span>
+          </div>
         </div>
-        <p className="mt-4 text-sm opacity-80">{t("totalSaving")}</p>
-        <p className="font-display text-4xl font-extrabold">{inr(total)}</p>
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          {stats.map(({ label, value, icon: I }) => (
-            <div key={label} className="rounded-2xl bg-primary-foreground/15 p-2 text-center">
-              <I className="mx-auto h-4 w-4" /><p className="text-xl font-bold">{value}</p><p className="text-[11px] opacity-85">{label}</p>
+        <p className="mt-4 inline-flex max-w-full rounded-full bg-primary px-3.5 py-2 text-center text-[10px] font-bold leading-tight text-primary-foreground">{t("tagline")}</p>
+
+        <div className="mt-7 grid grid-cols-4 divide-x divide-border/80 rounded-[1.25rem] bg-card px-1 py-5 shadow-card">
+          <div className="flex min-w-0 flex-col items-center px-0.5 text-center">
+            <button type="button" onClick={() => setShowTotal((visible) => !visible)} aria-label={showTotal ? "Hide total savings" : "Show total savings"} className="rounded-full p-0.5 text-success transition active:scale-90">
+              {showTotal ? <Eye className="h-6 w-6" /> : <EyeOff className="h-6 w-6" />}
+            </button>
+            <p className="mt-2 text-[10px] font-semibold leading-tight">{t("totalSaving")}</p>
+            <p className={`mt-2 whitespace-nowrap font-extrabold ${showTotal ? "text-[11px]" : "text-sm"}`}>{showTotal ? inr(total) : "₹••••••"}</p>
+          </div>
+          {stats.map(({ label, value, icon: Icon, color }) => (
+            <div key={label} className="flex min-w-0 flex-col items-center px-0.5 text-center">
+              <Icon className={`h-6 w-6 ${color}`} />
+              <p className="mt-2 text-[10px] font-semibold leading-tight">{label}</p>
+              <p className="mt-2 whitespace-nowrap text-xs font-extrabold">{value}</p>
             </div>
           ))}
         </div>

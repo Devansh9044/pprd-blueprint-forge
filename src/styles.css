@@ -40,6 +40,7 @@
   --color-op-bsnl: var(--op-bsnl);
   --color-op-bsnl-foreground: var(--op-bsnl-foreground);
   --color-success: var(--success);
+  --color-reward: var(--reward);
   --color-brand-phonepe: var(--brand-phonepe);
   --color-brand-gpay: var(--brand-gpay);
   --color-brand-paytm: var(--brand-paytm);
@@ -95,6 +96,7 @@
   --op-bsnl: oklch(0.93 0.05 230);
   --op-bsnl-foreground: oklch(0.45 0.15 240);
   --success: oklch(0.62 0.15 155);
+  --reward: oklch(0.5 0.22 315);
   --destructive: oklch(0.6 0.22 25);
   --brand-phonepe: oklch(0.42 0.2 300);
   --brand-gpay: oklch(0.58 0.19 255);
