@@ -1,13 +1,24 @@
 {
+  "id": "/",
   "name": "MBA – My Budget Assistant",
   "short_name": "MBA",
   "description": "Save small every day for your recharge, phone, laptop, bike and college goals.",
+  "lang": "en-IN",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#eff9fd",
   "theme_color": "#16a4e2",
+  "categories": ["finance", "productivity"],
+  "launch_handler": { "client_mode": "navigate-existing" },
+  "shortcuts": [
+    { "name": "Home", "short_name": "Home", "url": "/home", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mobile Recharge", "short_name": "Recharge", "url": "/recharge", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "My Goals", "short_name": "Goals", "url": "/goals", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Custom Saving", "short_name": "Custom", "url": "/custom", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

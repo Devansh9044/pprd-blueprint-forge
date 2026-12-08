@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { useT } from "@/lib/i18n";
 import { liveStreak } from "@/lib/savings";
 import { DeleteAccountPanel } from "@/components/mba/DeleteAccount";
+import { InstallApp } from "@/components/mba/InstallApp";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -229,6 +230,10 @@ function SettingsPage() {
             ))}
           </div>
         </div>
+      </Group>
+
+      <Group title={lang === "hi" ? "Android ऐप" : "Android App"}>
+        <InstallApp />
       </Group>
 
       <Group title="Savings">

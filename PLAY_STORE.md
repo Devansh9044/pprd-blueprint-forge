@@ -21,7 +21,9 @@ Official references: [account types](https://support.google.com/googleplay/andro
 
 ## Phase 2 — Phone-installable web app
 
-Pending the owner's choice. The manifest and icons already provide the basic install metadata. No offline/service-worker behavior should be added unless explicitly requested.
+The app now has a stable install ID, standalone full-screen launch, portrait orientation, four app shortcuts and an Android install control under Profile/Settings. Installation metadata was checked from the running app, and the install-control tests pass.
+
+Real-phone installation and Android navigation still need verification after publishing. No offline/service-worker behavior has been added; add it only if explicitly requested.
 
 ## Phase 3 — Publish and package Android
 

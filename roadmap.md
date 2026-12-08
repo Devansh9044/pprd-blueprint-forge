@@ -1,7 +1,9 @@
 # Roadmap
 
 ## Android / Play Store launch
-- [ ] Choose the first step: installable web app (PWA) or planning only — waiting for owner choice
+- [x] First step chosen: make the web app installable and feel like a real Android app
+- [x] Add standalone launch metadata, app shortcuts and an Android install control in Settings
+- [ ] Verify installation and Android navigation on a real phone — requires the published app and a physical device
 - [ ] Create and verify the owner's Google Play Console developer account — owner must provide identity details and pay Google's registration fee
 - [ ] Publish the app on its public production URL — owner publishes from Lovable
 - [ ] Create and test the Android wrapper/AAB outside Lovable — requires a final package ID and Android signing setup
