@@ -1,5 +1,11 @@
 # Roadmap
 
+## Speed and payment polish
+- [x] Check visitor speed data — unavailable until the app is published; database queries checked instead
+- [x] Open payments before QR generation, cache catalog/config longer and skip off-screen product rendering
+- [x] Add a server-calculated demo payment preview with no order, savings, rewards or streak credit
+- [ ] Verify the signed-in real and demo payment flows — session access unavailable for the user-managed backend
+
 ## Android / Play Store launch
 - [x] First step chosen: make the web app installable and feel like a real Android app
 - [x] Add standalone launch metadata, app shortcuts and an Android install control in Settings

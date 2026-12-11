@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, type CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
-import logo from "@/assets/mba-logo.png";
 import sky from "@/assets/welcome-sky.jpg";
 import plane from "@/assets/welcome-plane.png";
 import { useT } from "@/lib/i18n";

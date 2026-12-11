@@ -104,9 +104,10 @@ export const deleteGoal = createServerFn({ method: "POST" })
 
 export const createDemoOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { goalId: string; amount?: string | undefined }) => {
+  .inputValidator((d: { goalId: string; amount?: string | undefined; mode?: "real" | "demo" }) => {
     if (typeof d?.goalId !== "string" || !d.goalId) throw new Error("Goal not found");
     if (d.amount != null && typeof d.amount !== "string") throw new Error("Enter a valid amount");
+    if (d.mode != null && d.mode !== "real" && d.mode !== "demo") throw new Error("Invalid payment mode");
     return d;
   })
   .handler(async ({ data, context }) => {
@@ -115,11 +116,6 @@ export const createDemoOrder = createServerFn({ method: "POST" })
     if (!g) throw new Error("Goal not found");
     if (g.status !== "active") throw new Error("This goal is not active");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // Fail closed before creating any order when no real receiving account exists.
-    const { data: cfg, error: configError } = await supabaseAdmin.from("app_config").select("key,value").in("key", ["upi_id", "upi_name"]);
-    if (configError) throw new Error("Payments are temporarily unavailable");
-    const payeeId = receivingUpiId(cfg?.find((c) => c.key === "upi_id")?.value);
-    const payeeName = (cfg?.find((c) => c.key === "upi_name")?.value?.trim() || "MBA Savings").slice(0, 50);
     // Jo payment "submitted" hai (admin approval baaki) wo bhi goal ka hissa banne wali hai; usse hatakar hi remaining nikalo,
     // warna approval se pehle dobara pay karne par goal target se upar chala jata hai.
     const { data: waitingTx } = await supabaseAdmin.from("transactions").select("amount, fee")
@@ -141,6 +137,15 @@ export const createDemoOrder = createServerFn({ method: "POST" })
       daily = round2(Number(data.amount));
     }
     const { amount, fee, saving } = paymentFor(daily, Number(g.fee_per_day ?? 0), remaining);
+    // Demo sirf server-calculated preview hai: koi transaction insert, UPI link, saving, streak ya reward credit nahi.
+    if (data.mode === "demo") {
+      return { orderId: `DEMO${Date.now()}`, amount, fee, saving, query: "", upi: "", payeeId: "Not applicable", payeeName: "MBA Demo", demo: true };
+    }
+    // Real order se pehle receiving account fail-closed validate hota hai.
+    const { data: cfg, error: configError } = await supabaseAdmin.from("app_config").select("key,value").in("key", ["upi_id", "upi_name"]);
+    if (configError) throw new Error("Payments are temporarily unavailable");
+    const payeeId = receivingUpiId(cfg?.find((c) => c.key === "upi_id")?.value);
+    const payeeName = (cfg?.find((c) => c.key === "upi_name")?.value?.trim() || "MBA Savings").slice(0, 50);
     // Dialog baar-baar kholne pe naya order nahi banta: wahi pending (15 min ke andar) order dobara use hota hai.
     const { data: open } = await supabaseAdmin.from("transactions").select("provider_order_id")
       .eq("goal_id", g.id).eq("user_id", userId).eq("payment_status", "pending").eq("amount", amount)
@@ -153,5 +158,5 @@ export const createDemoOrder = createServerFn({ method: "POST" })
     const query = new URLSearchParams({
       pa: payeeId, pn: payeeName, am: amount.toFixed(2), cu: "INR", tr: orderId, tn: `MBA ${g.goal_name}`.slice(0, 50),
     }).toString().replace(/\+/g, "%20");
-    return { orderId, amount, fee, saving, query, upi: `upi://pay?${query}`, payeeId, payeeName };
+    return { orderId, amount, fee, saving, query, upi: `upi://pay?${query}`, payeeId, payeeName, demo: false };
   });

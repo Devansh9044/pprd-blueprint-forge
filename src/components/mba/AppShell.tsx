@@ -1,14 +1,11 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ArrowLeft, Home, Target, Gift, UserRound, History } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n";
-import { meQuery } from "./data";
 
 export function AppShell({ title, back, children }: { title?: string; back?: boolean; children: ReactNode }) {
   const { t } = useT();
   const router = useRouter();
-  useQuery(meQuery);
   const items = [
     { to: "/home", icon: Home, label: t("home") },
     { to: "/goals", icon: Target, label: t("goals") },

@@ -5,6 +5,7 @@ import { STORAGE_PREFIX } from "@/lib/product-images";
 
 export const productsQuery = (module: string) => queryOptions({
   queryKey: ["products", module],
+  staleTime: 5 * 60_000,
   queryFn: async () => {
     const { data, error } = await supabase.from("products").select("*").eq("module", module).order("sort");
     if (error) throw error; return withImageSrc(data);
@@ -73,6 +74,7 @@ export const meQuery = queryOptions({
 });
 export const configQuery = queryOptions({
   queryKey: ["config"],
+  staleTime: 5 * 60_000,
   queryFn: async () => {
     const { data, error } = await supabase.from("app_config").select("*");
     if (error) throw error;

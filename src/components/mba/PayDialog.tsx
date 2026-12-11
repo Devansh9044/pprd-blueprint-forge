@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
-import QRCode from "qrcode";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, Share2, CheckCircle2, Copy, QrCode, Smartphone, ChevronRight } from "lucide-react";
+import { Download, Share2, CheckCircle2, Copy, QrCode, Smartphone, ChevronRight, FlaskConical, Loader2, ShieldCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +10,7 @@ import { createDemoOrder } from "@/lib/goals.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { inr } from "@/lib/savings";
 
-type Order = { orderId: string; amount: number; fee: number; saving: number; upi: string; query: string; payeeId: string; payeeName: string; qr: string };
+type Order = { orderId: string; amount: number; fee: number; saving: number; upi: string; query: string; payeeId: string; payeeName: string; demo: boolean };
 
 /** UPI apps, each opened with its own deep link carrying the same order details. */
 export const UPI_APPS = [
@@ -26,25 +25,49 @@ export const UPI_APPS = [
 export function PayDialog({ goalId, open, onOpenChange, amount }: { goalId: string | null; open: boolean; onOpenChange: (o: boolean) => void; amount?: string | undefined }) {
   const create = useServerFn(createDemoOrder);
   const qc = useQueryClient();
+  const requestId = useRef(0);
   const [order, setOrder] = useState<Order | null>(null);
-  const [status, setStatus] = useState<"idle" | "pending" | "submitted" | "verified">("idle");
+  const [qr, setQr] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [status, setStatus] = useState<"idle" | "pending" | "submitted" | "verified" | "demo">("idle");
   const [utr, setUtr] = useState("");
   const [sending, setSending] = useState(false);
   const [tab, setTab] = useState<"apps" | "qr" | "id">("apps");
   const [opened, setOpened] = useState<string | null>(null);
 
+  async function loadOrder(mode: "real" | "demo") {
+    if (!goalId) return;
+    const id = ++requestId.current;
+    setOrder(null); setQr(""); setLoadError(""); setStatus("idle"); setUtr(""); setTab("apps"); setOpened(null);
+    try {
+      const result = await create({ data: { goalId, amount, mode } });
+      if (id !== requestId.current) return;
+      setOrder(result);
+      setStatus(result.demo ? "demo" : "pending");
+    } catch (e) {
+      if (id === requestId.current) setLoadError((e as Error).message);
+    }
+  }
+
   useEffect(() => {
     if (!open || !goalId) return;
-    let cancelled = false; // dialog band/dobara khula to purana jawab state overwrite na kare
-    setOrder(null); setStatus("idle"); setUtr(""); setTab("apps"); setOpened(null);
-    create({ data: { goalId, amount } })
-      .then(async (o) => { const qr = await QRCode.toDataURL(o.upi, { width: 260, margin: 1 }); if (cancelled) return; setOrder({ ...o, qr }); setStatus("pending"); })
-      .catch((e) => { if (cancelled) return; toast.error(e.message); onOpenChange(false); });
-    return () => { cancelled = true; };
+    void loadOrder("real");
+    return () => { requestId.current += 1; };
   }, [open, goalId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // QR library aur image sirf Scan QR tab par load hote hain, payment window turant khulta hai.
+  useEffect(() => {
+    if (!open || tab !== "qr" || !order || order.demo || qr) return;
+    let cancelled = false;
+    import("qrcode")
+      .then(({ default: QRCode }) => QRCode.toDataURL(order.upi, { width: 260, margin: 1 }))
+      .then((src) => { if (!cancelled) setQr(src); })
+      .catch(() => { if (!cancelled) toast.error("Could not create QR. Please use a UPI app or UPI ID."); });
+    return () => { cancelled = true; };
+  }, [open, tab, order, qr]);
+
   const submitUtr = async () => {
-    if (!order || sending) return;
+    if (!order || order.demo || sending) return;
     const clean = utr.replace(/\s/g, "");
     if (!/^\d{12}$/.test(clean)) { toast.error("Enter the 12-digit UPI reference number (UTR)"); return; }
     setSending(true);
@@ -56,12 +79,12 @@ export function PayDialog({ goalId, open, onOpenChange, amount }: { goalId: stri
     } catch (e) { toast.error((e as Error).message); } finally { setSending(false); }
   };
   const openApp = (app: (typeof UPI_APPS)[number]) => {
-    if (!order) return;
+    if (!order || order.demo) return;
     setOpened(app.name);
     window.location.href = app.scheme + order.query;
   };
   const share = async () => {
-    if (!order) return;
+    if (!order || order.demo) return;
     if (navigator.share) await navigator.share({ title: "MBA saving", text: order.upi }).catch(() => {});
     else await copy(order.upi, "Payment link");
   };
@@ -74,10 +97,36 @@ export function PayDialog({ goalId, open, onOpenChange, amount }: { goalId: stri
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92dvh] max-w-sm overflow-y-auto rounded-3xl">
         <DialogHeader>
-          <DialogTitle className="text-accent">Pay with UPI</DialogTitle>
-          <DialogDescription>Your balance updates only after the payment is confirmed.</DialogDescription>
+          <DialogTitle className="text-accent">{status === "demo" ? "Demo payment" : "Pay with UPI"}</DialogTitle>
+          <DialogDescription>{status === "demo" ? "Preview only — no money or savings will move." : "Your balance updates only after the payment is confirmed."}</DialogDescription>
         </DialogHeader>
-        {!order ? <p className="py-10 text-center text-muted-foreground">Creating payment order…</p> : status === "verified" ? (
+        {!order ? loadError ? (
+          <div className="space-y-4 py-4 text-center">
+            <ShieldCheck className="mx-auto h-12 w-12 text-primary" />
+            <div><p className="font-bold text-accent">Real payment unavailable</p><p className="mt-1 text-sm text-muted-foreground">{loadError}</p></div>
+            <Button className="w-full" onClick={() => void loadOrder("demo")}><FlaskConical />Try demo payment</Button>
+            <Button variant="outline" className="w-full" onClick={() => onOpenChange(false)}>Close</Button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-3 py-10 text-center" role="status">
+            <Loader2 className="h-8 w-8 animate-spin text-primary motion-reduce:animate-none" />
+            <p className="text-sm font-medium text-muted-foreground">Preparing your payment…</p>
+          </div>
+        ) : status === "demo" ? (
+          <div className="space-y-4 py-3 text-center">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-offer text-offer-foreground"><FlaskConical className="h-8 w-8" /></span>
+            <span className="inline-block rounded-full bg-offer px-3 py-1 text-xs font-extrabold text-offer-foreground">DEMO ONLY · NO MONEY SENT</span>
+            <div><p className="text-xl font-extrabold text-accent">Payment preview complete</p><p className="mt-2 text-3xl font-extrabold text-accent">{inr(order.amount)}</p></div>
+            <div className="rounded-2xl bg-muted p-3 text-left text-sm">
+              <div className="flex justify-between gap-3"><span className="text-muted-foreground">Demo reference</span><b>{order.orderId}</b></div>
+              <div className="mt-2 flex justify-between gap-3"><span className="text-muted-foreground">Saving preview</span><b>{inr(order.saving)}</b></div>
+              <div className="mt-2 flex justify-between gap-3"><span className="text-muted-foreground">Service fee preview</span><b>{inr(order.fee)}</b></div>
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">No order was created. Savings, rewards and streak are unchanged. Only an admin-approved real payment can update them.</p>
+            <Button className="w-full" onClick={() => void loadOrder("real")}>Back to real payment</Button>
+            <Button variant="outline" className="w-full" onClick={() => onOpenChange(false)}>Done</Button>
+          </div>
+        ) : status === "verified" ? (
           <div className="flex flex-col items-center gap-3 py-6">
             <CheckCircle2 className="h-16 w-16 text-success" />
             <p className="text-lg font-bold">Payment verified</p>
@@ -128,12 +177,12 @@ export function PayDialog({ goalId, open, onOpenChange, amount }: { goalId: stri
 
             {tab === "qr" && (
               <div className="flex flex-col items-center gap-2">
-                <img src={order.qr} alt="UPI QR code" className="h-56 w-56 rounded-xl border" />
+                {qr ? <img src={qr} alt="UPI QR code" width={224} height={224} className="h-56 w-56 rounded-xl border" /> : <div className="flex h-56 w-56 items-center justify-center rounded-xl border bg-muted" role="status"><Loader2 className="h-7 w-7 animate-spin text-primary motion-reduce:animate-none" /><span className="sr-only">Creating QR</span></div>}
                 <p className="text-xs text-muted-foreground">Scan with any UPI app · expires in 15 min</p>
-                <div className="flex w-full gap-2">
-                  <Button variant="outline" className="flex-1" asChild><a href={order.qr} download={`${order.orderId}.png`}><Download className="h-4 w-4" />Download</a></Button>
+                {qr && <div className="flex w-full gap-2">
+                  <Button variant="outline" className="flex-1" asChild><a href={qr} download={`${order.orderId}.png`}><Download className="h-4 w-4" />Download</a></Button>
                   <Button variant="outline" className="flex-1" onClick={share}><Share2 className="h-4 w-4" />Share</Button>
-                </div>
+                </div>}
               </div>
             )}
 
@@ -149,14 +198,15 @@ export function PayDialog({ goalId, open, onOpenChange, amount }: { goalId: stri
             )}
 
             <p className="text-center text-[11px] text-muted-foreground">Order {order.orderId}</p>
-            {(
-              <div className="space-y-2 rounded-2xl border bg-card p-3">
-                <label htmlFor="utr" className="block text-sm font-bold">Paid? Enter the UPI reference number</label>
-                <p className="text-[11px] text-muted-foreground">Find the 12-digit UTR / UPI Ref No. on the success screen of your UPI app.</p>
-                <Input id="utr" inputMode="numeric" maxLength={14} placeholder="e.g. 412345678901" value={utr} onChange={(e) => setUtr(e.target.value.replace(/[^\d\s]/g, ""))} />
-                <Button className="h-12 w-full bg-success text-primary-foreground hover:bg-success/90" disabled={sending} onClick={submitUtr}>{sending ? "Sending…" : "I have paid"}</Button>
-              </div>
-            )}
+            <div className="space-y-2 rounded-2xl border bg-card p-3">
+              <label htmlFor="utr" className="block text-sm font-bold">Paid? Enter the UPI reference number</label>
+              <p className="text-[11px] text-muted-foreground">Find the 12-digit UTR / UPI Ref No. on the success screen of your UPI app.</p>
+              <Input id="utr" inputMode="numeric" maxLength={14} placeholder="e.g. 412345678901" value={utr} onChange={(e) => setUtr(e.target.value.replace(/[^\d\s]/g, ""))} />
+              <Button className="h-12 w-full bg-success text-primary-foreground hover:bg-success/90" disabled={sending} onClick={submitUtr}>{sending ? "Sending…" : "I have paid"}</Button>
+            </div>
+            <button onClick={() => void loadOrder("demo")} className="flex items-center justify-center gap-2 rounded-xl border border-dashed px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-muted">
+              <FlaskConical className="h-4 w-4" />Testing? Try demo payment <span className="font-normal">(no credit)</span>
+            </button>
           </div>
         )}
       </DialogContent>
